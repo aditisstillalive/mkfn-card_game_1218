@@ -90,7 +90,14 @@
 .ledger h4 { margin-top: 6px; border-bottom: 1px solid #d2ab6244; padding-bottom: 2px; }
 .ledger h4 small { letter-spacing: 0; font-weight: 400; color: var(--ink-dim); font-size: 10px; }
 .chron { font-size: 11.5px; line-height: 17px; height: 140px; overflow: hidden; color: var(--ink); }
-.chron div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chron div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 17px; }
+.chron svg { vertical-align: -1px; }
+.powers { display: grid; gap: 3px; font-size: 11px; }
+.powers > div:not(.combo-ref) { display: grid; grid-template-columns: 18px 48px 1fr; align-items: center; gap: 4px; }
+.powers b { font: 700 12px var(--serif); }
+.powers span { color: var(--ink-dim); line-height: 1.2; }
+.combo-ref { margin-top: 3px; color: var(--ink-dim); }
+.combo-ref b { color: var(--crown); letter-spacing: .08em; font: 800 10.5px var(--sans); }
 .c-you { color: var(--you); font-weight: 700; } .c-rival { color: var(--rival); font-weight: 700; }
 .chron .c-round { color: var(--brass); } .chron .c-combo { color: var(--crown); } .chron .c-dim { color: var(--ink-dim); }
 .c-card { font-weight: 800; display: inline-flex; align-items: center; gap: 1px; }

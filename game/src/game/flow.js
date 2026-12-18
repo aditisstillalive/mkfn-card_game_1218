@@ -30,6 +30,13 @@ export function createFlow({ stage, table, ledger, cards, screens, flourish, pro
 
   const wait = (ms, t) => new Promise((done) => setTimeout(() => done(t === token), ms));
 
+  // A heavy hit jolts the table.
+  function shake() {
+    stage.classList.remove('shake');
+    void stage.offsetWidth;
+    stage.classList.add('shake');
+  }
+
   function render(opts) {
     if (!m) return;
     ui.fogLanes = m.lanes.map((l) => Boolean(l.terrain.hidden));
@@ -128,6 +135,7 @@ export function createFlow({ stage, table, ledger, cards, screens, flourish, pro
       const r = resolveLaneStep(m, i);
       for (const side of [0, 1]) if (r.damage[side]) table.popDamage(side, r.damage[side], LANE_NAMES[i]);
       if (r.damage[0] || r.damage[1]) sfx.hit(Math.max(...r.damage));
+      if (Math.max(...r.damage) >= 7) shake();
       const arcs = new Set();
       if (r.defects && cardsHere[r.winner]) { arcs.add(cardsHere[r.winner].id); sfx.defect(); }
       ui.winners.clear();

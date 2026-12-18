@@ -36,6 +36,7 @@ await page.goto(`http://localhost:${port}/`);
 await page.waitForTimeout(400);
 await page.keyboard.press('Enter');
 let frames = 0;
+let resolveShots = 0;
 const t0 = Date.now();
 while (Date.now() - t0 < 180000) {
   if (await page.locator('.result-screen').count()) break;
@@ -52,6 +53,11 @@ while (Date.now() - t0 < 180000) {
       await page.waitForTimeout(120);
       if (frames === 3) { await page.screenshot({ path: join(outDir, 'play-anim.png') }); frames++; }
     }
+  }
+  // Catch two frames of a lane resolving: the verdict, then the defector in flight.
+  if (resolveShots < 2 && (await page.locator('.round-box em').textContent().catch(() => '')) === 'RESOLVING') {
+    await page.waitForTimeout(resolveShots ? 1150 : 600);
+    await page.screenshot({ path: join(outDir, `resolve-${resolveShots++}.png`) });
   }
   await page.waitForTimeout(150);
 }

@@ -39,7 +39,9 @@ export function createLedgerPanel(root) {
     <h4>LEDGER</h4><table class="ledger-table"></table>
     <h4>ALLEGIANCE <small>hatched = turncoats</small></h4><div class="allegiance"></div>
     <h4>LIFE</h4><div class="timeline"></div>
-    <div class="legend">${SUIT_ORDER.map((s) => `<span>${suitSvg(s, 14, { emblem: false })}${SUITS[s].name}</span>`).join('')}</div>
+    <h4>SUIT POWERS</h4>
+    <div class="powers">${SUIT_ORDER.map((s) => `<div>${suitSvg(s, 16, { emblem: false })}<b style="color:${SUITS[s].color}">${SUITS[s].name}</b><span>${SUITS[s].power}</span></div>`).join('')}
+      <div class="combo-ref"><b>TRIAD</b> one suit ×3: +3 · <b>RUN</b> 3 in a row: +1 card</div></div>
     <div class="keys"><kbd>1</kbd>–<kbd>5</kbd> card <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> lane <kbd>H</kbd> hint <kbd>M</kbd> mute</div>`;
   root.appendChild(panel);
 

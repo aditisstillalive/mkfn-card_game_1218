@@ -26,6 +26,11 @@ Every card that wins a lane defects to the loser's deck.
   until resolution), Sanctuary (no defection).
 - Defectors keep their origin crest, so you can see your old cards in the rival's hand.
 - 12 rivals on a ladder, each with a readable play style and a one-line tell.
+- Each rival has an edict that bends the rules on its side (rules/mods.js). The first win over a rival
+  offers 3 boons; you keep one for the run. The Court gains +3 life per boon you carry.
+- Defectors are shuffled into the loser's draw pile (not its discard), so they come back into play soon.
+- Balance (tests/simulate.mjs, advisor vs rival, 200 seeds): fresh 84% down to 12-18% for the final rival;
+  on a run with one boon per rival beaten, 34-85%.
 
 ## Cover-shot spec (1-table)
 Dense, no empty background: rival panel with portrait, style, life bar and deck/discard/defector counts;

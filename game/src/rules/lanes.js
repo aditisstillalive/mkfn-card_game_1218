@@ -34,17 +34,27 @@ export function resolveLane(lanes, laneIndex, mods = NO_MODS) {
     lane: laneIndex, values, winner: -1, margin: 0,
     damage: [0, 0], heal: [0, 0], notes: [], defects: false, exiled: false,
   };
+  const present = [0, 1].filter((s) => lane.cards[s]);
   let winner;
-  if (values[0] === values[1]) {
-    const tieTaker = [0, 1].find((s) => mods[s].winsTies && lane.cards[s]);
-    if (tieTaker === undefined) {
+  if (present.length === 0) {
+    // Nobody played here: no contest, nothing moves.
+    result.notes.push('no contest');
+    return result;
+  }
+  if (present.length === 1) {
+    // An empty slot never beats a played card, whatever the terrain.
+    winner = present[0];
+  } else if (values[0] === values[1]) {
+    // A tie is taken only when exactly one side holds a tie-winning rule; otherwise both burn.
+    const takers = [0, 1].filter((s) => mods[s].winsTies);
+    if (takers.length !== 1) {
       result.exiled = true;
       result.notes.push('tie: both exiled');
-      for (const s of [0, 1]) if (mods[s].tieHeal && lane.cards[s]) result.heal[s] = mods[s].tieHeal;
+      for (const s of [0, 1]) if (mods[s].tieHeal) result.heal[s] = mods[s].tieHeal;
       return result;
     }
-    winner = tieTaker;
-    result.notes.push('Exact Change takes the tie');
+    winner = takers[0];
+    result.notes.push(`${winner === 0 ? 'Coin Weigher' : 'Exact Change'} takes the tie`);
   } else {
     const highSide = values[0] > values[1] ? 0 : 1;
     winner = lane.terrain.lowWins ? 1 - highSide : highSide;

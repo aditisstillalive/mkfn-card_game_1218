@@ -1,4 +1,4 @@
-// Keyboard controls: 1-5 pick a card, Q/W/E (or A/S/D) place it, H hints, L opens the ledger,
+// Keyboard controls: 1-7 pick a card, Q/W/E (or A/S/D) place it, H hints, L opens the ledger,
 // M mutes, Enter starts or continues, R retries, Escape returns to the Court.
 
 import { unlockAudio, toggleMute } from '../audio/sfx.js';
@@ -16,7 +16,7 @@ export function bindKeyboard(actions) {
   addEventListener('keydown', (ev) => {
     wakeAudio();
     const k = ev.key.toLowerCase();
-    if (k >= '1' && k <= '6') { actions.pickCard(Number(k) - 1); return; }
+    if (k >= '1' && k <= '7') { actions.pickCard(Number(k) - 1); return; }
     if (k in LANE_KEYS) { actions.pickLane(LANE_KEYS[k]); return; }
     if (k === 'h') actions.hint();
     else if (k === 'm') toggleMute();

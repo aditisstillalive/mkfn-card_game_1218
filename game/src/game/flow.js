@@ -1,7 +1,7 @@
 // The match controller: deals each round, alternates placements between you and the rival,
 // plays the lane-by-lane resolution with its flips, hits and defection arcs, then ends the match.
 
-import { createMatch, startRound, place, resolveLaneStep, finishRound } from '../rules/match.js';
+import { createMatch, startRound, place, passTurn, resolveLaneStep, finishRound } from '../rules/match.js';
 import { resolveLane } from '../rules/lanes.js';
 import { createRng } from '../core/rng.js';
 import { chooseMove, ADVISOR } from '../ai/planner.js';
@@ -79,6 +79,7 @@ export function createFlow({ stage, table, ledger, cards, screens, flourish, pro
   }
 
   function proceed(t) {
+    if (m.phase === 'over') return endMatch(t);
     if (m.phase === 'resolve') return resolveSequence(t);
     if (m.turn === 1) return rivalTurn(t);
     ui.canPlay = true;
@@ -91,6 +92,11 @@ export function createFlow({ stage, table, ledger, cards, screens, flourish, pro
     render();
     if (!(await wait(PACE.rivalThink, t))) return;
     const move = chooseMove(m, 1, rival, aiRng);
+    if (!move) {
+      // Nothing left to place: the turn passes on (or the round resolves).
+      passTurn(m, 1);
+      return proceed(t);
+    }
     ui.intent = intentLine(move);
     place(m, 1, move.cardId, move.lane);
     sfx.snap();
@@ -231,6 +237,7 @@ export function createFlow({ stage, table, ledger, cards, screens, flourish, pro
   function hint() {
     if (!m || !ui.canPlay) return;
     const move = chooseMove(m, 0, ADVISOR, createRng(m.round));
+    if (!move) return;
     ui.selected = move.cardId;
     ui.hoverLane = move.lane;
     ui.hint = `HINT: ${move.card.value} ${SUITS[move.card.suit].name} → ${LANE_NAMES[move.lane]}`;

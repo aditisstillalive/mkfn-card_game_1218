@@ -79,6 +79,9 @@ export function startRound(m) {
     }
   }
   emit(m, 'round', { leader: m.leader, terrains: m.lanes.map((l) => l.terrain.id), drawn });
+  // Fatigue can be lethal; a leader with nothing to place is skipped (both empty: straight to resolve).
+  if (endIfLethal(m)) m.history.push({ round: m.round, life: [m.sides[0].life, m.sides[1].life] });
+  else if (!needsToPlace(m, m.turn)) passTurn(m, m.turn);
   return drawn;
 }
 
@@ -106,11 +109,28 @@ export function place(m, side, cardId, laneIndex) {
   const [card] = s.hand.splice(at, 1);
   m.lanes[laneIndex].cards[side] = card;
   emit(m, 'place', { side, cardId, lane: laneIndex, hidden: Boolean(m.lanes[laneIndex].terrain.hidden) });
-  const other = 1 - side;
-  if (needsToPlace(m, other)) m.turn = other;
-  else if (!needsToPlace(m, side)) m.phase = 'resolve';
-  if (m.phase === 'resolve') beginResolve(m);
+  passTurn(m, side);
   return card;
+}
+
+// Hand the turn on from `side`: to the other side if it can still place, else to resolution once
+// neither can. Also used when a side starts its turn with nothing to place, so it is skipped.
+export function passTurn(m, side) {
+  if (needsToPlace(m, 1 - side)) m.turn = 1 - side;
+  else if (!needsToPlace(m, side)) {
+    m.phase = 'resolve';
+    beginResolve(m);
+  }
+}
+
+// A side at 0 life ends the match (both at once: the higher life wins, the round's leader on a level).
+function endIfLethal(m) {
+  const [a, b] = [m.sides[0].life, m.sides[1].life];
+  if (a > 0 && b > 0) return false;
+  m.winner = a === b ? m.leader : (a > b ? 0 : 1);
+  m.phase = 'over';
+  emit(m, 'over', { winner: m.winner });
+  return true;
 }
 
 function beginResolve(m) {
@@ -166,19 +186,13 @@ export function finishRound(m) {
   }
   // The lanes keep their cards for the table to show until startRound draws new terrains.
   m.history.push({ round: m.round, life: [m.sides[0].life, m.sides[1].life] });
-  const [a, b] = [m.sides[0].life, m.sides[1].life];
-  if (a <= 0 || b <= 0) {
-    m.winner = a === b ? m.leader : (a > b ? 0 : 1);
-    m.phase = 'over';
-    emit(m, 'over', { winner: m.winner });
-  } else {
-    m.phase = 'ready';
-  }
+  if (!endIfLethal(m)) m.phase = 'ready';
   return m.phase;
 }
 
 // Run the whole round's resolution at once (used by the planner's lookahead and the screenshot scenes).
 export function resolveRound(m) {
+  if (m.phase !== 'resolve') return [];
   const results = m.lanes.map((_, i) => resolveLaneStep(m, i));
   finishRound(m);
   return results;

@@ -22,10 +22,11 @@ export function chronicleLine(e) {
     case 'lane': {
       const r = e.result;
       if (r.exiled) return { cls: 'c-tie', html: `${LANE_NAMES[e.lane]}: tie, ${cardTag(e.cards[0])} ${cardTag(e.cards[1])} exiled` };
+      if (r.winner < 0) return { cls: 'c-tie', html: `${LANE_NAMES[e.lane]}: no contest` };
       const hit = r.damage[1 - r.winner];
       return {
         cls: r.winner === 0 ? 'c-win' : 'c-lose',
-        html: `${who(r.winner)} ${r.winner === 0 ? 'take' : 'takes'} ${LANE_NAMES[e.lane]} ${hit ? `−${hit}` : '(no damage)'}${r.defects ? ` · ${cardTag(e.cards[r.winner])} defects ⇄` : ''}`,
+        html: `${who(r.winner)} ${r.winner === 0 ? 'win' : 'wins'} ${LANE_NAMES[e.lane]} ${hit ? `−${hit}` : '(no damage)'}${r.defects ? ` · ${cardTag(e.cards[r.winner])} defects ⇄` : ''}`,
       };
     }
     case 'combo':

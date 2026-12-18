@@ -87,11 +87,13 @@ export function runScene(name, seed, flow, showTitleScreen) {
   if (name === 'win' || name === 'loss') {
     const rivalId = name === 'win' ? 6 : 11;
     const wantWin = name === 'win';
-    // Victory: you took the left lane in the last round, so its flash shows beside the result card.
-    // Defeat: a few of your cards already serve the rival, and they are what drains away.
+    // Victory: you won standing, well ahead on life, and took the left lane in the last round, so its
+    // flash shows beside the result card. Defeat: a few of your cards already serve the rival, and
+    // they are what drains away.
     const turned = (m) => [...m.sides[1].deck, ...m.sides[1].hand, ...m.sides[1].discard].filter((c) => c.origin === 0).length;
     const s = seedWhere(seed, rivalId, (m) => (m.winner === 0) === wantWin && m.round >= 5
-      && (wantWin ? m.results[0]?.winner === 0 : turned(m) >= 3 && !m.results[0]?.exiled));
+      && (wantWin ? m.results[0]?.winner === 0 && m.sides[0].life >= 8 && m.sides[0].life - m.sides[1].life >= 10
+        : turned(m) >= 3 && !m.results[0]?.exiled));
     const { m } = playOut(s, rivalId);
     flow.loadScene(m, { intent: '' }, rivalId);
     flow.endInstant();

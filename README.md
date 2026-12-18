@@ -23,7 +23,7 @@ ghost trail; a ribbon names each Triad or Run the moment the round resolves. A c
 table, a drawn scene in every card's medallion (brazier, sail, rose, crown), synthesised sound and an original
 generated soundtrack. No libraries, no image or audio files, no network.
 
-**Controls:** mouse, or `1`–`5` pick a card, `Q` `W` `E` place it, `H` hint, `L` ledger, `M` mute, `Enter` continue.
+**Controls:** mouse, or `1`–`7` pick a card, `Q` `W` `E` place it, `H` hint, `L` ledger, `M` mute, `Enter` continue.
 
 ## Code map
 

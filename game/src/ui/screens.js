@@ -111,7 +111,7 @@ export function showTitle(root, { progress, onPick }) {
     const state = beaten ? 'beaten' : i <= next ? 'open' : 'locked';
     const tile = document.createElement('div');
     tile.className = `rung ${state}${i === next ? ' next' : ''}`;
-    tile.innerHTML = `<div class="rn"><b>${i + 1}</b> ${rival.name}</div><div class="rt">${rival.title} · <b>${rival.life}</b> life<br><em>EDICT</em> ${EDICTS[i].name}</div>`
+    tile.innerHTML = `<div class="rn"><b>${i + 1}</b> ${rival.name}</div><div class="rt"><b>${rival.life}</b> life · ${rival.title}<br><em>EDICT</em> ${EDICTS[i].name}</div>`
       + `<div class="rtell">${rival.tell}</div>`
       + `<div class="state">${beaten ? '✓ BEATEN' : state === 'open' ? (i === next ? '▶ NEXT' : 'OPEN') : 'LOCKED'}</div>`;
     tile.prepend(portraitCanvas(rival, 72));
@@ -136,7 +136,7 @@ export function showResult(root, { m, rival, won, offer = [], onBoon, onNext, on
       <div class="r-head">${won ? 'VICTORY' : 'DEFEATED'}</div>
       <div class="r-sub">${won ? `${rival.name} falls in ${m.round} rounds` : `${rival.name} takes the table in ${m.round} rounds`}</div>
       <div class="r-body">
-        <div class="r-portrait">${won ? '<div class="r-mark">✕</div>' : '<div class="r-victor">VICTOR</div>'}</div>
+        <div class="r-portrait">${won ? '<div class="r-mark">✕</div>' : '<div class="r-victor">WINNER</div>'}</div>
         <div class="r-quote">${rivalReaction(won ? 'lose' : 'win', rival)}</div>
         <table class="r-stats">
           <tr><th></th><td class="c-you">YOU</td><td class="c-rival">RIVAL</td></tr>

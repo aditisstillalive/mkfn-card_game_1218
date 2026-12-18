@@ -120,6 +120,7 @@ export function createTableView(root, handlers) {
     const r = m.results[i] ?? ui.previews?.[i];
     if (r) {
       if (r.exiled) return `<div class="v tie">TIE</div><div class="dmg">both exiled</div>`;
+      if (r.winner < 0) return `<div class="v tie">NO CONTEST</div><div class="dmg">no cards played</div>`;
       const you = r.winner === 0;
       const hit = r.damage[1 - r.winner];
       const sting = r.damage[r.winner] ? ` <i>stung ${r.damage[r.winner]}</i>` : '';

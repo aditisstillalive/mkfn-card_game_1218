@@ -39,9 +39,12 @@ Every card that wins a lane defects to the loser's deck.
 ## Cover-shot spec (1-table)
 The table fills the frame (the ledger is a drawer, closed). A one-line rule banner across the top. All
 three lanes full; the left lane falling: a big damage number over the beaten card, a DEFECTS starburst
-where the winner left, and the winner caught face-up mid-arc toward the rival's deck with a ghost trail.
-Lane verdicts in large type. Rival panel with a large portrait and the edict; rival hand with a face-up
-turncoat; suit key and recent plays down the left; round and the rival's read down the right.
+where the winner left, and the winner caught face-up late in its arc, over the open felt between the
+rival's hand and deck, with a faint short ghost trail (nothing covers a label or a terrain name).
+Your three lane cards form a combo, glowing, with the YOUR TRIAD/RUN ribbon under the lanes; you hold
+a full fan of four (Long Reach plus last round's Run card), not clipped. Lane verdicts in large type.
+Rival panel with a large portrait and the edict; the rival's hand a fan of backs set left; suit key
+and recent plays down the left; round and the rival's read down the right.
 Every effect is the game's own Web Animation, paused on one frame by the scene (src/shots/scenes.js).
 
 ## The four shots, one depth pillar each

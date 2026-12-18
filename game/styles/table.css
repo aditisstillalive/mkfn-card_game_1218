@@ -33,7 +33,7 @@
 .rival-panel .tell b { color: var(--crown); letter-spacing: .08em; font-size: 11px; }
 
 .hand-label {
-  position: absolute; left: 492px; width: 320px; top: 160px; text-align: center;
+  position: absolute; left: 434px; width: 280px; top: 162px; text-align: center;
   font: 700 11px var(--sans); letter-spacing: .14em; color: var(--ink-dim);
 }
 .hand-label b { color: var(--rival); }
@@ -186,6 +186,20 @@
   animation: banner-in 1.6s ease-out forwards;
 }
 .banner.combo { color: var(--crown); }
+.combo-ribbon {
+  position: absolute; left: 280px; width: 744px; top: 602px; z-index: 440; display: none; justify-content: center; gap: 14px;
+  pointer-events: none;
+}
+.combo-ribbon.show { display: flex; }
+.combo-ribbon span {
+  display: flex; align-items: center; gap: 5px; padding: 3px 14px; border-radius: 15px; white-space: nowrap;
+  background: linear-gradient(#3a2508f2, #1c1004f2); border: 2px solid #ffd36a; box-shadow: 0 0 18px #ffc24a88, 0 4px 10px #000a;
+  font: 700 16px var(--sans); color: #fff1cf;
+}
+.combo-ribbon b { font: 900 18px var(--serif); letter-spacing: .1em; color: #ffd36a; margin-right: 6px; }
+.combo-ribbon .rival b { color: var(--rival); }
+.combo-ribbon em { font-style: normal; color: #ffd36a; margin-left: 8px; }
+.combo-ribbon svg { vertical-align: -2px; }
 @keyframes banner-in { 0% { opacity: 0; transform: scaleX(.6); } 12% { opacity: 1; transform: scaleX(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
 .shake #felt, .shake #table, .shake #cards { animation: table-shake .42s cubic-bezier(.36, .07, .19, .97); }
 @keyframes table-shake {

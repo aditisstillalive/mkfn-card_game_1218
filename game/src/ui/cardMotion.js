@@ -10,8 +10,8 @@ import { cardPlacement, transformOf } from './layout.js';
 const SLIDE_MS = 430;
 const ARC_MS = 900;
 const ARC_STEPS = 16;
-const GHOSTS = 4;
-const GHOST_LAG = 55;
+const GHOSTS = 3;
+const GHOST_LAG = 45;
 const SNAP_EASE = 'cubic-bezier(.22,.9,.32,1.12)';
 
 export function createCardMotion(root, handlers) {
@@ -38,7 +38,8 @@ export function createCardMotion(root, handlers) {
   function arcFrames(from, to) {
     const a = parse(from);
     const b = parse(to);
-    const c = { x: (a.x + b.x) / 2 + 60, y: Math.min(a.y, b.y) - 170 };
+    // The lift is capped so a flight toward the rival's deck stays on the table instead of leaving the top edge.
+    const c = { x: (a.x + b.x) / 2 + 60, y: Math.max(-40, Math.min(a.y, b.y) - 170) };
     const frames = [];
     for (let i = 0; i <= ARC_STEPS; i++) {
       const t = i / ARC_STEPS;
@@ -47,7 +48,7 @@ export function createCardMotion(root, handlers) {
       const y = u * u * a.y + 2 * u * t * c.y + t * t * b.y;
       const lift = Math.sin(Math.PI * t);
       const rot = a.rot + (b.rot - a.rot) * t + 22 * lift;
-      const scale = a.scale + (b.scale - a.scale) * t + 0.3 * lift;
+      const scale = a.scale + (b.scale - a.scale) * t + 0.34 * lift;
       frames.push({ transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scale(${scale.toFixed(3)})`, offset: t });
     }
     return frames;
@@ -68,7 +69,7 @@ export function createCardMotion(root, handlers) {
         ghost.style.zIndex = 899 - k;
         ghost.style.opacity = 0;
         root.appendChild(ghost);
-        const fade = 0.5 - k * 0.1;
+        const fade = 0.34 - k * 0.09;
         const echo = ghost.animate(frames.map((f) => ({ ...f, opacity: f.offset < 0.05 || f.offset > 0.95 ? 0 : fade })),
           { ...timing, delay: delay + k * GHOST_LAG, fill: 'both' });
         echo.onfinish = () => ghost.remove();
@@ -117,6 +118,7 @@ export function createCardMotion(root, handlers) {
       el.classList.toggle('playable', playable);
       el.classList.toggle('winner', ui.winners?.has(z.card.id) ?? false);
       el.classList.toggle('loser', ui.losers?.has(z.card.id) ?? false);
+      el.classList.toggle('combo', z.zone === 'lane' && !z.resolved && m.combos[z.side].length > 0);
       el.style.zIndex = p.z;
       shown.set(z.card.id, t);
       const inner = el.firstElementChild;

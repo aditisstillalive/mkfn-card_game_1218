@@ -12,12 +12,12 @@ import { RIVALS } from '../ai/rivals.js';
 import { matchMods, rivalLifeFor } from '../rules/mods.js';
 
 // The boons a run would hold on reaching each rival: one per rival beaten, in this order.
-const RUN_BOONS = ['loyalist', 'ember-oath', 'second-sight', 'thick-skin', 'bramble', 'iron-seal',
-  'vanguard', 'scavenger', 'royal-patron', 'masked', 'deep-tide', 'long-reach'];
+const RUN_BOONS = ['loyalist', 'long-reach', 'ember-oath', 'second-sight', 'thick-skin', 'bramble',
+  'iron-seal', 'vanguard', 'scavenger', 'royal-patron', 'masked', 'deep-tide'];
 const runBoons = (rivalId) => RUN_BOONS.slice(0, rivalId);
 
 // Milliseconds into each scene's animations at which the frame is held.
-const HOLD = { table: 300, title: 1000, win: 190, loss: 2300 };
+const HOLD = { table: 515, title: 1000, win: 190, loss: 2300 };
 
 function playOut(seed, rivalId, { stopAtResolve = Infinity } = {}) {
   const rival = RIVALS[rivalId];
@@ -57,19 +57,19 @@ function hold(ms) {
 }
 
 // The cover: every lane full, and the left lane falling. Your card has just beaten theirs, the hit
-// lands on their card, and your winner bursts out of its slot and arcs face-up toward their deck.
+// lands on their card, and your winner arcs face-up toward their deck. Your three lane cards make a
+// combo, and you still hold four (Long Reach plus last round's Run bonus card).
 function coverMoment(seed, rivalId) {
   const good = (m, strict) => {
     if (m.phase !== 'resolve' || m.lanes.some((l) => !l.cards[0] || !l.cards[1] || l.terrain.hidden)) return false;
     const r = resolveLane(m.lanes, 0, m.mods);
     if (r.winner !== 0 || !r.defects || r.damage[1] < 4 || m.sides[1].life - r.damage[1] <= 0) return false;
     if (!strict) return true;
-    const ahead = [1, 2].map((i) => resolveLane(m.lanes, i, m.mods).winner);
-    return m.sides[1].hand.some((c) => c.origin === 0) && ahead.includes(0) && Math.abs(m.sides[0].life - m.sides[1].life) <= 12;
+    return m.combos[0].length > 0 && m.sides[0].hand.length >= 4 && Math.abs(m.sides[0].life - m.sides[1].life) <= 14;
   };
   for (const strict of [true, false]) {
     for (let s = seed; s < seed + 300; s++) {
-      for (const round of [4, 3, 5, 6]) {
+      for (const round of [4, 3, 5, 6, 2]) {
         const out = playOut(s, rivalId, { stopAtResolve: round });
         if (good(out.m, strict)) return out;
       }

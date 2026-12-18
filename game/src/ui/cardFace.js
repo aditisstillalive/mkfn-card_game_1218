@@ -1,7 +1,7 @@
 // One card's DOM: a front (value, suit glyph, power line, origin crest) and a back, on a flipping inner.
 
 import { SUITS } from '../rules/suits.js';
-import { suitSvg } from './suitGlyphs.js';
+import { suitSvg, suitScene } from './suitGlyphs.js';
 
 const SHORT_POWER = {
   ember: 'WIN +2',
@@ -23,8 +23,8 @@ export function createCardElement(card) {
       <div class="face front">
         <div class="corner tl"><b>${card.value}</b>${suitSvg(card.suit, 22, { emblem: false })}</div>
         <div class="corner br"><b>${card.value}</b></div>
-        <div class="art"><i></i></div>
-        <div class="heart">${suitSvg(card.suit, 64)}</div>
+        <div class="art">${suitScene(card.suit)}</div>
+        <div class="heart">${suitSvg(card.suit, 32)}</div>
         <div class="power">${SHORT_POWER[card.suit]}</div>
         <div class="crest crest-${card.origin === 0 ? 'you' : 'rival'}"><i></i><span class="turn">⇄</span></div>
       </div>

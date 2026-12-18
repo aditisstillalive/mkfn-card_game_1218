@@ -19,7 +19,8 @@ Triad and Run combos, a ladder of 12 rivals, each with a readable play style and
 origin crest, so your old cards show face-up in the rival's hand. Live forecasts on every lane, recent
 plays at the table's side, and a ledger drawer with chronicle, stats and allegiance bars. Cards slide,
 deal, flip and snap; a defector bursts out of its lane and arcs face-up into the loser's deck with a
-ghost trail. A candlelit velvet court table, suit art on every card, synthesised sound and an original
+ghost trail; a ribbon names each Triad or Run the moment the round resolves. A candlelit velvet court
+table, a drawn scene in every card's medallion (brazier, sail, rose, crown), synthesised sound and an original
 generated soundtrack. No libraries, no image or audio files, no network.
 
 **Controls:** mouse, or `1`–`5` pick a card, `Q` `W` `E` place it, `H` hint, `L` ledger, `M` mute, `Enter` continue.

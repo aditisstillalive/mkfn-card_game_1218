@@ -69,8 +69,9 @@ export function createTableView(root, handlers) {
   const ledgerTab = el('button', 'ledger-tab', 'LEDGER <kbd>L</kbd>');
   ledgerTab.addEventListener('click', () => handlers.onLedger?.());
   const popLayer = el('div', 'pop-layer', '');
+  const comboRibbon = el('div', 'combo-ribbon', '');
   root.append(ruleBanner, rivalPanel, intent, playerPanel, roundBox, suitKey, miniChron, exileLabel, handLabel,
-    boonRow, ledgerTab, ...pileLabels, ...lanes, popLayer);
+    boonRow, ledgerTab, ...pileLabels, ...lanes, comboRibbon, popLayer);
 
   let portraitFor = -1;
 
@@ -100,7 +101,7 @@ export function createTableView(root, handlers) {
       + (boons.length ? boons.map((b) => `<span title="${b.name}: ${b.text}"><i>${b.glyph}</i>${boons.length > 4 ? '' : b.name}</span>`).join('') : '<em>Win a match to claim one</em>');
     const held = (side) => [...m.sides[side].deck, ...m.sides[side].hand, ...m.sides[side].discard].filter((c) => c.origin !== side).length;
     playerPanel.querySelector('.counts').innerHTML =
-      `<span><b>${held(0)}</b> turncoats in your deck</span><span><b>${held(1)}</b> of yours serve the rival</span>`;
+      `<span><b>${held(0)}</b> turncoat${held(0) === 1 ? '' : 's'} in your deck</span><span><b>${held(1)}</b> of yours serve${held(1) === 1 ? 's' : ''} the rival</span>`;
     intent.innerHTML = `<h5>RIVAL'S READ</h5><p>${ui.intent || `"${rival.tell}"`}</p>`;
     intent.classList.toggle('show', Boolean(ui.intent));
     miniChron.innerHTML = `<h6>LAST PLAYS</h6>${chronicleLines(m.events, 6).map((l) => `<div class="${l.cls}">${l.html}</div>`).join('')}`;
@@ -176,6 +177,19 @@ export function createTableView(root, handlers) {
     });
   }
 
+  // Combos are read the moment a round turns to resolve and land after its last lane; until the next
+  // deal a ribbon under the lanes names each one, with the three cards that made it.
+  function updateCombos(m) {
+    const parts = m.phase === 'over' ? [] : [0, 1].flatMap((side) => m.combos[side].map((c) => {
+      const cards = m.lanes.map((l) => l.cards[side]).filter(Boolean)
+        .map((card) => `${suitSvg(card.suit, 15, { emblem: false })}${card.value}`).join(' ');
+      const gain = c.id === 'triad' ? '+3 damage' : '+1 card next round';
+      return `<span class="${side === 0 ? 'you' : 'rival'}"><b>${side === 0 ? 'YOUR' : 'RIVAL'} ${c.name.toUpperCase()}</b>${cards}<em>${gain}</em></span>`;
+    }));
+    comboRibbon.innerHTML = parts.join('');
+    comboRibbon.classList.toggle('show', parts.length > 0);
+  }
+
   // Effects are Web Animations, so a screenshot scene can pause them on a chosen frame.
   function effect(node, frames, ms, persist) {
     popLayer.appendChild(node);
@@ -230,7 +244,7 @@ export function createTableView(root, handlers) {
   }
 
   return {
-    update(m, rival, ui) { updatePanels(m, rival, ui); updateLanes(m, ui); },
+    update(m, rival, ui) { updatePanels(m, rival, ui); updateLanes(m, ui); updateCombos(m); },
     popDamage, defectBurst, laneFlash, banner,
   };
 }

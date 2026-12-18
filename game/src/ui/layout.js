@@ -5,11 +5,11 @@ export const CARD = { w: 120, h: 168 };
 export const LANE_X = [400, 652, 904];
 export const LANE_TOP = 182;
 export const LANE_Y = [302, 532]; // rival slot row, player slot row
-export const HAND_Y = [718, 104];
-export const HAND_X = 652;
+export const HAND_Y = [706, 104];
+export const HAND_X = [652, 574]; // the rival's fan sits left, leaving the felt toward their deck clear for defectors
 export const PILE_X = { deck: 1100, discard: 1195 };
 export const EXILE = { x: 1156, y: 516 };
-export const SCALE = { hand: [1, 0.62], lane: 0.92, pile: 0.6, exile: 0.5 };
+export const SCALE = { hand: [0.88, 0.66], lane: 0.92, pile: 0.6, exile: 0.5 };
 
 export function laneSlotCenter(lane, side) {
   return { x: LANE_X[lane], y: side === 0 ? LANE_Y[1] : LANE_Y[0] };
@@ -31,12 +31,12 @@ export function cardPlacement(z, ui) {
       const spacing = Math.min(108, 540 / Math.max(1, n - 1));
       const lifted = ui.selected === card.id ? -34 : ui.hovered === card.id ? -16 : 0;
       return {
-        x: HAND_X + off * spacing, y: HAND_Y[0] + off * off * 3 + lifted,
+        x: HAND_X[0] + off * spacing, y: HAND_Y[0] + off * off * 3 + lifted,
         rot: ui.selected === card.id ? 0 : off * 3.5, scale: SCALE.hand[0], faceUp: true, z: 300 + z.index,
       };
     }
     return {
-      x: HAND_X + off * 66, y: HAND_Y[1] - off * off * 2, rot: -off * 2.5, scale: SCALE.hand[1],
+      x: HAND_X[1] + off * Math.min(78, 220 / Math.max(1, n - 1)), y: HAND_Y[1] + off * off * 3, rot: off * 9, scale: SCALE.hand[1],
       faceUp: card.origin === 0, z: 200 + z.index,
     };
   }

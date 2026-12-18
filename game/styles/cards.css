@@ -29,22 +29,20 @@
 .corner.tl { left: 6px; top: 5px; }
 .corner.br { right: 6px; bottom: 4px; transform: rotate(180deg); }
 .corner.br b { font-size: 26px; opacity: .75; }
-/* The art medallion behind each suit glyph: flame rays, tide ripples, briar lattice, crown sunburst. */
+/* The medallion: a small drawn scene per suit (suitGlyphs.js), sealed with the suit's shape. */
 .art {
   position: absolute; left: 22px; top: 20px; width: 88px; height: 90px; border-radius: 50%; overflow: hidden;
-  border: 2px solid color-mix(in srgb, var(--suit) 55%, transparent);
-  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--suit-glow) 70%, #fff) 0 22%, color-mix(in srgb, var(--suit) 30%, #fff6e2) 70%);
-  box-shadow: inset 0 0 12px color-mix(in srgb, var(--suit-deep) 45%, transparent);
+  border: 2px solid var(--suit-deep);
+  background: radial-gradient(circle at 50% 38%, #fffaf0 0 18%, color-mix(in srgb, var(--suit-glow) 60%, #fff6e2) 70%);
+  box-shadow: inset 0 0 10px color-mix(in srgb, var(--suit-deep) 50%, transparent);
 }
-.art i { position: absolute; inset: 0; opacity: .5; }
-.suit-ember .art i { background: repeating-conic-gradient(from -90deg at 50% 92%, var(--suit) 0 7deg, transparent 7deg 20deg); }
-.suit-tide .art i { background: repeating-radial-gradient(circle at 50% 110%, transparent 0 6px, var(--suit) 6px 8.5px); }
-.suit-thorn .art i {
-  background: repeating-linear-gradient(45deg, transparent 0 9px, var(--suit) 9px 11px),
-    repeating-linear-gradient(-45deg, transparent 0 9px, color-mix(in srgb, var(--suit) 60%, transparent) 9px 11px);
-}
-.suit-crown .art i { background: repeating-conic-gradient(from 0deg at 50% 50%, var(--suit) 0 9deg, transparent 9deg 22.5deg); opacity: .6; }
-.heart { position: absolute; left: 50%; top: 42%; transform: translate(-42%, -50%); filter: drop-shadow(0 2px 2px #0005); }
+.scene { width: 100%; height: 100%; display: block; }
+.scene .k { fill: var(--suit); }
+.scene .d { fill: var(--suit-deep); }
+.scene .g { fill: var(--suit-glow); }
+.scene .w { fill: #fffaf0; }
+.scene .s { fill: none; stroke: var(--suit-deep); stroke-width: 4; stroke-linecap: round; }
+.heart { position: absolute; left: 82px; top: 80px; filter: drop-shadow(0 2px 2px #0006); }
 .power {
   position: absolute; left: 0; right: 0; top: 112px; text-align: center;
   font: 700 9.5px var(--sans); letter-spacing: .06em; color: var(--suit-deep); opacity: .85;
@@ -96,5 +94,6 @@
 .card.loser { filter: saturate(.55) brightness(.8); }
 .card.spent { filter: saturate(.45) brightness(.62); }
 .card.ghost { pointer-events: none; }
-.card.ghost .face { filter: blur(.8px) saturate(1.4) brightness(1.15); box-shadow: 0 0 26px 8px var(--suit-glow); }
+.card.ghost .face { filter: blur(1px) brightness(1.2); box-shadow: none; }
+.card.combo .face { box-shadow: 0 0 0 3px #ffd36a, 0 0 22px 6px #ffc24a99, 0 10px 20px #000a; }
 .card.flying .face { box-shadow: 0 0 22px 6px var(--suit-glow), 0 22px 40px #000c; }

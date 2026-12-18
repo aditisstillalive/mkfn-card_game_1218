@@ -38,13 +38,14 @@
 .ladder { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
 .rung {
   position: relative; display: grid; grid-template-columns: 64px 1fr; grid-template-rows: auto auto 1fr; column-gap: 8px;
-  padding: 7px 8px; border-radius: 10px; border: 1px solid #ffffff22; background: #0b0807d8; cursor: pointer; height: 118px;
+  padding: 7px 8px; border-radius: 10px; border: 1px solid #ffffff22; background: #0b0807d8; cursor: pointer; height: 120px; overflow: hidden;
 }
 .rung canvas { grid-row: 2 / span 2; width: 64px; height: 64px; border-radius: 6px; margin-top: 4px; }
-.rung .rn { grid-column: 1 / span 2; font: 700 14.5px/1.15 var(--serif); color: #ffe6c4; white-space: nowrap; }
+.rung .rn { grid-column: 1 / span 2; font: 700 13.5px/1.15 var(--serif); color: #ffe6c4; white-space: nowrap; }
 .rung .rn b { color: var(--brass); font-size: 16px; }
-.rung .rt { font-size: 10.5px; color: var(--ink-dim); margin-top: 4px; }
-.rung .rtell { font: italic 11.5px/1.25 var(--serif); color: #e9dcc0; margin-top: 2px; }
+.rung .rt { font-size: 10px; line-height: 14px; min-height: 28px; color: var(--ink-dim); white-space: nowrap; margin-top: 3px; }
+.rung .rt b { color: var(--rival); }
+.rung .rtell { font: italic 11px/1.2 var(--serif); color: #e9dcc0; margin-top: 1px; }
 .rung .state { position: absolute; left: 8px; top: 82px; width: 64px; text-align: center; font: 800 9px/15px var(--sans);
   letter-spacing: .1em; color: var(--ink-dim); background: #000c; border-radius: 0 0 6px 6px; }
 .rung.beaten { border-color: #39c2b088; } .rung.beaten .state { color: var(--you); }
@@ -55,7 +56,7 @@
 .start-row { margin-top: 14px; text-align: right; }
 .start-row button { font-size: 16px; padding: 12px 22px; }
 
-.result-screen { display: grid; place-items: center; background: #000a; }
+.result-screen { display: grid; place-items: center; background: radial-gradient(circle, #0009 40%, #0004 75%); }
 .result-screen.defeat { background: #0d0f12c8; }
 .result-card {
   width: 760px; padding: 20px 26px; border-radius: 16px; border: 2px solid var(--brass);
@@ -108,3 +109,26 @@
   font: 800 12px/22px var(--sans); letter-spacing: .3em; color: #1d140c; background: var(--crown); }
 .title-fan { display: flex; justify-content: center; margin-top: 16px; padding-left: 20px; }
 .title-fan .static-card { margin-left: -14px; filter: drop-shadow(0 6px 8px #0008); }
+.rung .rt em { font-style: normal; font-weight: 800; font-size: 9px; letter-spacing: .12em; color: var(--crown); }
+.owned-boons { margin-top: 12px; }
+.owned-boons h3 { margin: 0; font: 700 12px var(--sans); letter-spacing: .22em; color: var(--brass); }
+.owned-boons h3 small { letter-spacing: .02em; font-weight: 400; color: var(--ink-dim); margin-left: 8px; }
+.owned-boons > div { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 6px; font-size: 11.5px; color: var(--ink-dim); }
+.owned-boons span i { font-style: normal; display: inline-block; width: 18px; text-align: center; color: var(--you); }
+.owned-boons span b { color: #d9fff8; margin-right: 4px; }
+.r-boons { margin-top: 12px; }
+.r-boons h4 { margin: 0; font: 700 12px var(--sans); letter-spacing: .22em; color: var(--brass); }
+.r-boons h4 small { letter-spacing: .02em; font-weight: 400; color: var(--ink-dim); margin-left: 6px; }
+.boon-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 6px; }
+.boon {
+  display: grid; grid-template-columns: 26px 1fr; grid-template-rows: auto auto; column-gap: 6px; text-align: left;
+  text-transform: none; letter-spacing: 0; padding: 8px 10px; border-color: #39c2b088; background: linear-gradient(#12302b, #0a1b18);
+}
+.boon kbd { position: absolute; margin: -14px 0 0 -16px; }
+.boon { position: relative; }
+.boon i { grid-row: span 2; font: normal 22px/40px var(--serif); color: var(--you); text-align: center; }
+.boon b { font: 700 15px var(--serif); color: #e9fffb; }
+.boon span { font-size: 11.5px; color: var(--ink-dim); }
+.boon.chosen { border-color: var(--you); box-shadow: 0 0 0 2px #39c2b088, 0 0 20px #39c2b066; }
+.boon:disabled:not(.chosen) { opacity: .4; }
+.boon:disabled { cursor: default; }

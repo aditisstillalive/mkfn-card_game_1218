@@ -23,7 +23,7 @@ body { color: var(--ink); font-family: var(--sans); user-select: none; }
   transform-origin: center center; background: var(--felt);
 }
 #felt, #flourish { position: absolute; inset: 0; }
-#flourish { pointer-events: none; z-index: 700; }
+#flourish { pointer-events: none; z-index: 550; }
 #table, #cards, #screens { position: absolute; inset: 0; }
 #cards { pointer-events: none; z-index: 100; }
 #screens { z-index: 600; pointer-events: none; }

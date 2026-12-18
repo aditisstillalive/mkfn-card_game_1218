@@ -121,3 +121,18 @@
 @keyframes banner-in { 0% { opacity: 0; transform: scaleX(.6); } 12% { opacity: 1; transform: scaleX(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
 .verdict .notes.ahead-you { color: #7ff0dd; }
 .verdict .notes.ahead-rival { color: #ff8b9b; }
+.rival-panel .tell b { color: var(--crown); }
+.hand-label {
+  position: absolute; left: 330px; width: 280px; top: 128px; text-align: center;
+  font: 700 10px var(--sans); letter-spacing: .14em; color: var(--ink-dim);
+}
+.hand-label b { color: var(--rival); }
+.boon-row { position: absolute; left: 12px; top: 552px; width: 186px; display: flex; flex-wrap: wrap; gap: 3px; }
+.boon-row h6 { width: 100%; margin: 0; font: 800 9.5px var(--sans); letter-spacing: .2em; color: var(--brass); }
+.boon-row span {
+  display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px 1px 2px; border-radius: 9px;
+  font: 600 10px/16px var(--sans); background: #12302bcc; border: 1px solid #39c2b066; color: #d9fff8;
+}
+.boon-row span i { font-style: normal; width: 14px; text-align: center; color: var(--you); }
+.boon-row em { font: italic 11px var(--serif); color: var(--ink-dim); }
+.round-box em.hint { font-size: 10.5px; letter-spacing: .04em; color: #04201c; background: var(--you); }

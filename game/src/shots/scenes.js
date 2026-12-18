@@ -6,10 +6,18 @@ import { createRng } from '../core/rng.js';
 import { chooseMove, ADVISOR } from '../ai/planner.js';
 import { intentLine } from '../ai/voice.js';
 import { RIVALS } from '../ai/rivals.js';
+import { matchMods, rivalLifeFor } from '../rules/mods.js';
+
+// The boons a run would hold on reaching each rival: one per rival beaten, in this order.
+const RUN_BOONS = ['loyalist', 'ember-oath', 'second-sight', 'thick-skin', 'bramble', 'iron-seal',
+  'vanguard', 'scavenger', 'royal-patron', 'masked', 'deep-tide', 'long-reach'];
+const runBoons = (rivalId) => RUN_BOONS.slice(0, rivalId);
 
 function playOut(seed, rivalId, { stopRound = Infinity, stopAfterPlacements = 0 } = {}) {
   const rival = RIVALS[rivalId];
-  const m = createMatch({ seed, rivalId, rivalLife: rival.life });
+  const boons = runBoons(rivalId);
+  const m = createMatch({ seed, rivalId, rivalLife: rivalLifeFor(rival.life, boons), mods: matchMods(rivalId, boons) });
+  m.boons = boons;
   const rng = createRng(seed ^ 0x5bd1e995);
   let lastRivalMove = null;
   while (m.phase !== 'over') {
@@ -39,7 +47,7 @@ function seedWhere(seed, rivalId, test) {
 
 export function runScene(name, seed, flow, showTitleScreen) {
   if (name === 'title') {
-    showTitleScreen({ beaten: [0, 1, 2, 3, 4], matches: 9 });
+    showTitleScreen({ beaten: [0, 1, 2, 3, 4], matches: 9, boons: runBoons(5) });
     return;
   }
   if (name === 'win' || name === 'loss') {
@@ -51,17 +59,17 @@ export function runScene(name, seed, flow, showTitleScreen) {
     flow.endInstant();
     return;
   }
-  // table: the final rival, mid-round, your turn with a card lifted and forecasts on the lanes
+  // table: Orrin Vex the Thief, mid-round, your turn with a card lifted and forecasts on the lanes
   // The first seed whose moment shows your old cards face-up in the rival's hand and both sides
   // with a card down in a lane you can read.
-  const rivalId = 11;
+  const rivalId = 5;
   const telling = (s) => {
     const { m } = playOut(s, rivalId, { stopRound: 4, stopAfterPlacements: 3 });
     if (m.phase !== 'place') return false;
     const turncoats = m.sides[1].hand.filter((c) => c.origin === 0).length;
     const visibleRival = m.lanes.filter((l) => l.cards[1] && !l.terrain.hidden).length;
     const close = Math.abs(m.sides[0].life - m.sides[1].life) <= 10;
-    return turncoats >= 2 && visibleRival >= 1 && m.sides[0].hand.length >= 4 && close;
+    return turncoats >= 1 && visibleRival >= 2 && m.sides[0].hand.length >= 4 && close;
   };
   let pickSeed = seed;
   while (pickSeed < seed + 300 && !telling(pickSeed)) pickSeed++;

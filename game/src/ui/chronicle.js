@@ -25,7 +25,7 @@ export function chronicleLine(e) {
       const hit = r.damage[1 - r.winner];
       return {
         cls: r.winner === 0 ? 'c-win' : 'c-lose',
-        html: `${who(r.winner)} ${r.winner === 0 ? 'take' : 'takes'} ${LANE_NAMES[e.lane]} −${hit}${r.defects ? ` · ${cardTag(e.cards[r.winner])} defects ⇄` : ''}`,
+        html: `${who(r.winner)} ${r.winner === 0 ? 'take' : 'takes'} ${LANE_NAMES[e.lane]} ${hit ? `−${hit}` : '(no damage)'}${r.defects ? ` · ${cardTag(e.cards[r.winner])} defects ⇄` : ''}`,
       };
     }
     case 'combo':

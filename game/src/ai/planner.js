@@ -35,11 +35,11 @@ function scoreOutcome(r, side, mine, theirs, w) {
 export function scorePlacement(m, side, card, lane, w) {
   const foe = 1 - side;
   const theirs = m.lanes[lane].cards[foe];
-  const visible = theirs && !m.lanes[lane].terrain.hidden;
+  const visible = theirs && (!m.lanes[lane].terrain.hidden || m.mods?.[side]?.seeFog);
   let score;
   let forecast = null;
   if (visible) {
-    forecast = forecastLane(m.lanes, lane, side, card);
+    forecast = forecastLane(m.lanes, lane, side, card, m.mods);
     score = scoreOutcome(forecast, side, card, theirs, w);
   } else {
     const pool = imaginedOpponents(m, side);
@@ -47,7 +47,7 @@ export function scorePlacement(m, side, card, lane, w) {
     for (const guess of pool) {
       const trial = m.lanes.map((l) => ({ terrain: l.terrain, cards: [...l.cards] }));
       trial[lane].cards[foe] = guess;
-      score += scoreOutcome(forecastLane(trial, lane, side, card), side, card, guess, w);
+      score += scoreOutcome(forecastLane(trial, lane, side, card, m.mods), side, card, guess, w);
     }
     score /= pool.length;
   }

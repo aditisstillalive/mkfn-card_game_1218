@@ -6,6 +6,7 @@ import { rivalReaction } from '../ai/voice.js';
 import { SUITS, SUIT_ORDER } from '../rules/suits.js';
 import { TERRAINS } from '../rules/terrains.js';
 import { POOL_SIZE } from '../rules/deck.js';
+import { EDICTS, BOONS, BOON_BY_ID, COURT_LIFE_PER_BOON } from '../rules/mods.js';
 import { createCardElement } from './cardFace.js';
 import { suitSvg } from './suitGlyphs.js';
 import { drawPortrait } from './portraits.js';
@@ -40,7 +41,7 @@ export function showTitle(root, { progress, onPick }) {
     <div class="title-left">
       <div class="logo">TURNCOAT</div>
       <div class="rule">Every card that wins a lane <b>defects</b> to the loser's deck.</div>
-      <div class="scope"><b>${POOL_SIZE}</b> cards · <b>4</b> suits · <b>3</b> lanes · <b>${TERRAINS.length}</b> terrains · <b>12</b> rivals</div>
+      <div class="scope"><b>${POOL_SIZE}</b> cards · <b>4</b> suits · <b>${TERRAINS.length}</b> terrains · <b>${RIVALS.length}</b> rivals · <b>${EDICTS.length}</b> edicts · <b>${BOONS.length}</b> boons</div>
       <div class="primer">
         <h3>HOW A LANE FALLS</h3>
         <div class="example"><div class="ex-cards"></div>
@@ -56,6 +57,8 @@ export function showTitle(root, { progress, onPick }) {
     <div class="title-right">
       <h2>THE COURT OF TWELVE <small>${progress.beaten.length}/12 beaten</small></h2>
       <div class="ladder"></div>
+      <div class="owned-boons"><h3>YOUR BOONS <small>${progress.boons.length}/${BOONS.length} · each one gives the Court +${COURT_LIFE_PER_BOON} life</small></h3>
+        <div>${progress.boons.map((id) => BOON_BY_ID[id]).filter(Boolean).map((b) => `<span><i>${b.glyph}</i><b>${b.name}</b> ${b.text}</span>`).join('') || '<em>Beat a rival to claim your first boon.</em>'}</div></div>
       <div class="start-row"><button class="go">Challenge ${RIVALS[next].name} <kbd>Enter</kbd></button></div>
     </div>`;
   const ex = screen.querySelector('.ex-cards');
@@ -73,7 +76,7 @@ export function showTitle(root, { progress, onPick }) {
     const state = beaten ? 'beaten' : i <= next ? 'open' : 'locked';
     const tile = document.createElement('div');
     tile.className = `rung ${state}${i === next ? ' next' : ''}`;
-    tile.innerHTML = `<div class="rn"><b>${i + 1}</b> ${rival.name}</div><div class="rt">${rival.title} · ${rival.life} life</div>`
+    tile.innerHTML = `<div class="rn"><b>${i + 1}</b> ${rival.name}</div><div class="rt">${rival.title} · <b>${rival.life}</b> life<br><em>EDICT</em> ${EDICTS[i].name}</div>`
       + `<div class="rtell">${rival.tell}</div>`
       + `<div class="state">${beaten ? '✓ BEATEN' : state === 'open' ? (i === next ? '▶ NEXT' : 'OPEN') : 'LOCKED'}</div>`;
     tile.prepend(portraitCanvas(rival, 72));
@@ -85,7 +88,7 @@ export function showTitle(root, { progress, onPick }) {
   return { next };
 }
 
-export function showResult(root, { m, rival, won, onNext, onRetry, onMenu }) {
+export function showResult(root, { m, rival, won, offer = [], onBoon, onNext, onRetry, onMenu }) {
   root.innerHTML = '';
   const [p, r] = m.sides;
   const lost = (side) => [...m.sides[1 - side].deck, ...m.sides[1 - side].hand, ...m.sides[1 - side].discard]
@@ -109,12 +112,14 @@ export function showResult(root, { m, rival, won, onNext, onRetry, onMenu }) {
           <tr><th>Defected away</th><td>${p.stats.gaveAway}</td><td>${r.stats.gaveAway}</td></tr>
           <tr><th>Combos</th><td>${p.stats.combos}</td><td>${r.stats.combos}</td></tr>
         </table>
-        <div class="r-chart"><h4>LIFE BY ROUND</h4>${lifeTimelineSvg(m.history, 300, 92, Math.max(30, rival.life))}</div>
+        <div class="r-chart"><h4>LIFE BY ROUND</h4>${lifeTimelineSvg(m.history, 300, 92, Math.max(...m.maxLife))}</div>
         <div class="r-ledger">
           <h4>YOUR CARDS NOW SERVING THE RIVAL <b>${lost(0).length}</b></h4><div>${lost(0).map(tag).join('') || '—'}</div>
           <h4>RIVAL CARDS NOW YOURS <b>${lost(1).length}</b></h4><div>${lost(1).map(tag).join('') || '—'}</div>
         </div>
       </div>
+      ${offer.length ? `<div class="r-boons"><h4>CLAIM A BOON <small>kept for the rest of your run · the Court gains +${COURT_LIFE_PER_BOON} life per boon</small></h4>
+        <div class="boon-pick">${offer.map((b, i) => `<button class="boon" data-id="${b.id}"><kbd>${i + 1}</kbd><i>${b.glyph}</i><b>${b.name}</b><span>${b.text}</span></button>`).join('')}</div></div>` : ''}
       <div class="r-buttons">
         ${won && m.rivalId < 11 ? `<button class="next">Next: ${RIVALS[m.rivalId + 1].name} <kbd>Enter</kbd></button>` : ''}
         <button class="retry">${won ? 'Rematch' : 'Try again'} <kbd>R</kbd></button>
@@ -122,10 +127,22 @@ export function showResult(root, { m, rival, won, onNext, onRetry, onMenu }) {
       </div>
     </div>`;
   screen.querySelector('.r-portrait').prepend(portraitCanvas(rival, 120));
-  screen.querySelector('.next')?.addEventListener('click', onNext);
-  screen.querySelector('.retry').addEventListener('click', onRetry);
-  screen.querySelector('.menu').addEventListener('click', onMenu);
+  // One boon may be claimed; the Next button waits for it, and Enter claims the first if none is chosen.
+  const boonButtons = [...screen.querySelectorAll('.boon')];
+  let claimed = offer.length === 0;
+  const claim = (i) => {
+    if (claimed || !boonButtons[i]) return;
+    claimed = true;
+    onBoon?.(boonButtons[i].dataset.id);
+    boonButtons.forEach((b, j) => { b.classList.toggle('chosen', j === i); b.disabled = true; });
+  };
+  boonButtons.forEach((b, i) => b.addEventListener('click', () => claim(i)));
+  const next = () => { claim(0); onNext(); };
+  screen.querySelector('.next')?.addEventListener('click', next);
+  screen.querySelector('.retry').addEventListener('click', () => { claim(0); onRetry(); });
+  screen.querySelector('.menu').addEventListener('click', () => { claim(0); onMenu(); });
   root.appendChild(screen);
+  return { claim, next, hasNext: won && m.rivalId < 11 };
 }
 
 export function hideScreens(root) { root.innerHTML = ''; }

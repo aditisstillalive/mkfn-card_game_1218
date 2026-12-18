@@ -9,13 +9,14 @@ import { intentLine } from '../ai/voice.js';
 import { RIVALS, LANE_NAMES } from '../ai/rivals.js';
 import { SUITS } from '../rules/suits.js';
 import { sfx } from '../audio/sfx.js';
-import { recordResult } from './progress.js';
+import { recordResult, addBoon } from './progress.js';
+import { matchMods, rivalLifeFor, offerBoons } from '../rules/mods.js';
 
 const PACE = { rivalThink: 650, afterPlace: 380, reveal: 380, verdict: 700, afterLane: 820, combo: 900, deal: 110 };
 
 export function freshUi() {
   return {
-    selected: null, selectedCard: null, hovered: null, hoverLane: -1, canPlay: false, intent: '',
+    selected: null, selectedCard: null, hovered: null, hoverLane: -1, canPlay: false, intent: '', hint: '',
     revealed: [false, false, false], fogLanes: [false, false, false], previews: [], winners: new Set(), losers: new Set(),
   };
 }
@@ -32,6 +33,7 @@ export function createFlow({ stage, table, ledger, cards, screens, flourish, pro
   function render(opts) {
     if (!m) return;
     ui.fogLanes = m.lanes.map((l) => Boolean(l.terrain.hidden));
+    ui.seeFog = Boolean(m.mods[0].seeFog);
     ui.selectedCard = m.sides[0].hand.find((c) => c.id === ui.selected) ?? null;
     cards.sync(m, ui, opts);
     table.update(m, rival, ui);
@@ -44,7 +46,9 @@ export function createFlow({ stage, table, ledger, cards, screens, flourish, pro
     flourish.clear();
     screens.hide();
     rival = RIVALS[rivalId];
-    m = createMatch({ seed, rivalId, rivalLife: rival.life });
+    const boons = [...progress.boons];
+    m = createMatch({ seed, rivalId, rivalLife: rivalLifeFor(rival.life, boons), mods: matchMods(rivalId, boons) });
+    m.boons = boons;
     aiRng = createRng(seed ^ 0x5bd1e995);
     ui = freshUi();
     render();
@@ -93,6 +97,7 @@ export function createFlow({ stage, table, ledger, cards, screens, flourish, pro
     if (!m.sides[0].hand.some((c) => c.id === cardId) || m.lanes[lane].cards[0]) return false;
     place(m, 0, cardId, lane);
     ui.selected = null;
+    ui.hint = '';
     ui.hoverLane = -1;
     ui.canPlay = false;
     sfx.snap();
@@ -111,7 +116,7 @@ export function createFlow({ stage, table, ledger, cards, screens, flourish, pro
         sfx.flip();
         if (!(await wait(PACE.reveal, t))) return;
       }
-      const preview = resolveLane(m.lanes, i);
+      const preview = resolveLane(m.lanes, i, m.mods);
       ui.previews[i] = preview;
       const cardsHere = m.lanes[i].cards;
       if (preview.winner >= 0) {
@@ -148,18 +153,26 @@ export function createFlow({ stage, table, ledger, cards, screens, flourish, pro
 
   async function endMatch(t, { instant = false } = {}) {
     const won = m.winner === 0;
+    // A boon is offered only for the first win over each rival.
+    const firstWin = won && !progress.beaten.includes(m.rivalId);
     if (!instant) recordResult(progress, m.rivalId, won);
+    // Victory: three fountains of suit confetti from behind the result card. Defeat: the table turns to ash.
+    const bursts = [{ x: 120, y: 700, seed: m.seed }, { x: 1160, y: 700, seed: m.seed + 1 }, { x: 640, y: 120, seed: m.seed + 2 }];
     if (won) {
       sfx.win();
-      if (instant) flourish.stepTo({ x: 640, y: 300, count: 220, seed: m.seed }, 26);
-      else flourish.play({ x: 640, y: 300, count: 220, seed: m.seed });
+      for (const b of bursts) {
+        if (instant) flourish.stepTo({ ...b, count: 110 }, b.y > 400 ? 34 : 20);
+        else flourish.play({ ...b, count: 110 });
+      }
     } else {
       stage.classList.add('ashen');
       sfx.lose();
     }
     if (!instant && !(await wait(1100, t))) return;
+    const offer = firstWin ? offerBoons(m.boons ?? progress.boons, createRng(m.seed + m.rivalId)) : [];
     screens.result({
-      m, rival, won,
+      m, rival, won, offer,
+      onBoon: (id) => addBoon(progress, id),
       onNext: () => startMatch(Math.min(11, m.rivalId + 1)),
       onRetry: () => startMatch(m.rivalId),
       onMenu: () => quit(),
@@ -199,7 +212,7 @@ export function createFlow({ stage, table, ledger, cards, screens, flourish, pro
     const move = chooseMove(m, 0, ADVISOR, createRng(m.round));
     ui.selected = move.cardId;
     ui.hoverLane = move.lane;
-    ui.intent = `(hint) your ${move.card.value} ${SUITS[move.card.suit].name} → ${LANE_NAMES[move.lane]} lane`;
+    ui.hint = `HINT: ${move.card.value} ${SUITS[move.card.suit].name} → ${LANE_NAMES[move.lane]}`;
     render();
   }
 

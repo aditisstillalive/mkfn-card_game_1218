@@ -19,18 +19,21 @@ function newSide() {
   };
 }
 
-export function createMatch({ seed = 1, rivalId = 0, rivalLife = START_LIFE } = {}) {
+// mods: [your boons combined, the rival's edict] (rules/mods.js).
+export function createMatch({ seed = 1, rivalId = 0, rivalLife = START_LIFE, mods = [{}, {}] } = {}) {
   const rng = createRng(seed);
   const sides = [newSide(), newSide()];
-  sides[1].life = rivalLife;
+  sides[0].life = START_LIFE + (mods[0].lifeBonus ?? 0);
+  sides[1].life = rivalLife + (mods[1].lifeBonus ?? 0);
   const decks = dealOpeningDecks(rng);
   sides[0].deck = decks[0];
   sides[1].deck = decks[1];
   return {
-    seed, rng, rivalId, sides,
+    seed, rng, rivalId, sides, mods,
+    maxLife: [sides[0].life, sides[1].life],
     round: 0, leader: 1, turn: 0, phase: 'ready',
     lanes: [], results: [], combos: [[], []], exiled: [],
-    events: [], history: [{ round: 0, life: [START_LIFE, rivalLife] }],
+    events: [], history: [{ round: 0, life: [sides[0].life, sides[1].life] }],
     winner: -1,
   };
 }
@@ -63,7 +66,7 @@ export function startRound(m) {
   const drawn = [[], []];
   for (const side of [0, 1]) {
     const s = m.sides[side];
-    const target = HAND_SIZE + s.extraDraw;
+    const target = Math.max(3, HAND_SIZE + s.extraDraw + (m.mods[side].handPlus ?? 0));
     s.extraDraw = 0;
     while (s.hand.length < target) {
       const card = drawCard(m, side);
@@ -117,10 +120,10 @@ function beginResolve(m) {
 // Resolve one lane, apply its damage and move its cards. Returns the lane result.
 export function resolveLaneStep(m, laneIndex) {
   const lane = m.lanes[laneIndex];
-  const r = resolveLane(m.lanes, laneIndex);
+  const r = resolveLane(m.lanes, laneIndex, m.mods);
   m.results[laneIndex] = r;
   for (const side of [0, 1]) {
-    m.sides[side].life -= r.damage[side];
+    m.sides[side].life += r.heal[side] - r.damage[side];
     m.sides[side].stats.taken += r.damage[side];
     m.sides[1 - side].stats.dealt += r.damage[side];
     m.sides[1 - side].stats.biggestHit = Math.max(m.sides[1 - side].stats.biggestHit, r.damage[side]);

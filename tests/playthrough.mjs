@@ -41,8 +41,11 @@ while (Date.now() - t0 < 180000) {
   if (await page.locator('.result-screen').count()) break;
   const playable = page.locator('.card.playable');
   if (await playable.count()) {
-    await playable.first().click();
-    const open = page.locator('.lane.open .slot-you');
+    // Ask the in-game hint (H) for a card and lane; fall back to the first card and first open lane.
+    await page.keyboard.press('h');
+    if (!(await page.locator('.card.selected').count())) await playable.first().click();
+    const hinted = page.locator('.lane.hover .slot-you');
+    const open = (await hinted.count()) ? hinted : page.locator('.lane.open .slot-you');
     if (await open.count()) {
       if (frames < 3) { await page.screenshot({ path: join(outDir, `play-${frames++}.png`) }); }
       await open.first().click();
@@ -53,6 +56,14 @@ while (Date.now() - t0 < 180000) {
   await page.waitForTimeout(150);
 }
 const result = await page.locator('.r-head').textContent().catch(() => null);
+// On a first win, claim the second boon with its number key and check it took.
+if (await page.locator('.boon').count()) {
+  await page.keyboard.press('2');
+  const chosen = await page.locator('.boon.chosen b').textContent();
+  console.log(`boon claimed: ${chosen}`);
+  const saved = await page.evaluate(() => localStorage.getItem('turncoat.progress.v1'));
+  console.log(`progress: ${saved}`);
+}
 await page.waitForTimeout(300);
 await page.screenshot({ path: join(outDir, 'play-end.png') });
 const rounds = await page.locator('.r-sub').textContent().catch(() => '');

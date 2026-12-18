@@ -28,6 +28,7 @@ const params = new URLSearchParams(location.search);
 const shot = params.get('shot');
 let progress = loadProgress();
 let mode = 'title';
+let resultScreen = null;
 
 let flow = null;
 const table = createTableView(document.getElementById('table'), {
@@ -58,23 +59,35 @@ flow = createFlow({
   stage, table, ledger, cards, flourish, progress,
   screens: {
     hide: () => hideScreens(screensRoot),
-    result: (opts) => { mode = 'result'; showResult(screensRoot, opts); },
+    result: (opts) => {
+      mode = 'result';
+      const { m } = opts;
+      resultScreen = showResult(screensRoot, {
+        ...opts,
+        onNext: () => begin(Math.min(11, m.rivalId + 1)),
+        onRetry: () => begin(m.rivalId),
+      });
+    },
   },
   onShowTitle: () => openTitle(),
 });
 
 bindKeyboard({
-  pickCard: (i) => mode === 'match' && flow.selectByIndex(i),
+  pickCard: (i) => {
+    if (mode === 'match') flow.selectByIndex(i);
+    else if (mode === 'result') resultScreen?.claim(i);
+  },
   pickLane: (lane) => mode === 'match' && flow.chooseLane(lane),
   hint: () => mode === 'match' && flow.hint(),
   confirm: () => {
     if (mode === 'title') begin(unlockedUpTo(progress));
     else if (mode === 'result') {
       const m = flow.match;
-      begin(m.winner === 0 ? Math.min(11, m.rivalId + 1) : m.rivalId);
+      if (resultScreen?.hasNext) resultScreen.next();
+      else { resultScreen?.claim(0); begin(m.rivalId); }
     }
   },
-  retry: () => mode === 'result' && begin(flow.match.rivalId),
+  retry: () => { if (mode === 'result') { resultScreen?.claim(0); begin(flow.match.rivalId); } },
   back: () => { if (mode !== 'title') flow.quit(); },
 });
 

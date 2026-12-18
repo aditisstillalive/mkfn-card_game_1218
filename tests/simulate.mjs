@@ -6,14 +6,18 @@ import { createMatch, startRound, place, resolveRound } from '../game/src/rules/
 import { chooseMove, ADVISOR } from '../game/src/ai/planner.js';
 import { RIVALS } from '../game/src/ai/rivals.js';
 import { createRng } from '../game/src/core/rng.js';
+import { matchMods, rivalLifeFor, BOONS } from '../game/src/rules/mods.js';
 
 const perRival = Number(process.argv[2] ?? 200);
+// With 'run', the advisor carries one boon per rival already beaten, as on a ladder run.
+const run = process.argv[3] === 'run';
 let failures = 0;
 
 RIVALS.forEach((rival, id) => {
   let wins = 0, rounds = 0, defections = 0, combos = 0;
   for (let seed = 1; seed <= perRival; seed++) {
-    const m = createMatch({ seed: seed * 7919 + id, rivalId: id, rivalLife: rival.life });
+    const boons = run ? BOONS.slice(0, id).map((b) => b.id) : [];
+    const m = createMatch({ seed: seed * 7919 + id, rivalId: id, rivalLife: rivalLifeFor(rival.life, boons), mods: matchMods(id, boons) });
     const rng = createRng(seed);
     while (m.phase !== 'over' && m.round < 60) {
       startRound(m);

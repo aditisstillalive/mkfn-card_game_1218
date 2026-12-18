@@ -6,9 +6,9 @@ export function loadProgress() {
   try {
     const raw = globalThis.localStorage?.getItem(KEY);
     const data = raw ? JSON.parse(raw) : null;
-    if (data && Array.isArray(data.beaten)) return { beaten: data.beaten, matches: data.matches ?? 0 };
+    if (data && Array.isArray(data.beaten)) return { beaten: data.beaten, matches: data.matches ?? 0, boons: data.boons ?? [] };
   } catch { /* storage blocked: play without saving */ }
-  return { beaten: [], matches: 0 };
+  return { beaten: [], matches: 0, boons: [] };
 }
 
 export function saveProgress(progress) {
@@ -25,4 +25,10 @@ export function recordResult(progress, rivalId, won) {
 // The next rival you may challenge: one past the highest beaten.
 export function unlockedUpTo(progress) {
   return Math.min(11, progress.beaten.length ? Math.max(...progress.beaten) + 1 : 0);
+}
+
+export function addBoon(progress, boonId) {
+  if (!progress.boons.includes(boonId)) progress.boons.push(boonId);
+  saveProgress(progress);
+  return progress;
 }

@@ -1,37 +1,51 @@
 // Lane resolution: effective values, the winner, damage, suit powers and the defection.
 // Pure functions over plain data, shared by the table, the forecast and the rival's planner.
+// `mods` is [player modifiers, rival modifiers] from rules/mods.js (edicts and boons).
 
 import { EMBER_BONUS, THORN_STING, CROWN_AURA } from './suits.js';
 
+export const NO_MODS = [{}, {}];
+
 // lanes: [{ terrain, cards: [cardOfSide0|null, cardOfSide1|null] }]
-export function effectiveValue(lanes, laneIndex, side) {
+export function effectiveValue(lanes, laneIndex, side, mods = NO_MODS) {
   const lane = lanes[laneIndex];
   const card = lane.cards[side];
   if (!card) return 0;
+  const my = mods[side];
   let value = card.value;
   const boost = lane.terrain.suitBoost;
   if (boost && card.suit === boost.suit) value += boost.by;
   for (const n of [laneIndex - 1, laneIndex + 1]) {
     const neighbour = lanes[n]?.cards[side];
-    if (neighbour && neighbour.suit === 'crown') value += CROWN_AURA;
+    if (neighbour && neighbour.suit === 'crown') value += CROWN_AURA + (my.crownAura ?? 0);
   }
+  value += my.laneBonus?.[laneIndex] ?? 0;
+  if (lane.terrain.hidden) value += my.fogBonus ?? 0;
+  if (my.turncoatBonus && card.origin !== side) value += my.turncoatBonus;
   return value;
 }
 
-export function resolveLane(lanes, laneIndex) {
+export function resolveLane(lanes, laneIndex, mods = NO_MODS) {
   const lane = lanes[laneIndex];
-  const values = [effectiveValue(lanes, laneIndex, 0), effectiveValue(lanes, laneIndex, 1)];
+  const values = [effectiveValue(lanes, laneIndex, 0, mods), effectiveValue(lanes, laneIndex, 1, mods)];
   const result = {
     lane: laneIndex, values, winner: -1, margin: 0,
-    damage: [0, 0], notes: [], defects: false, exiled: false,
+    damage: [0, 0], heal: [0, 0], notes: [], defects: false, exiled: false,
   };
+  let winner;
   if (values[0] === values[1]) {
-    result.exiled = true;
-    result.notes.push('tie: both exiled');
-    return result;
+    const tieTaker = [0, 1].find((s) => mods[s].winsTies && lane.cards[s]);
+    if (tieTaker === undefined) {
+      result.exiled = true;
+      result.notes.push('tie: both exiled');
+      return result;
+    }
+    winner = tieTaker;
+    result.notes.push('Exact Change takes the tie');
+  } else {
+    const highSide = values[0] > values[1] ? 0 : 1;
+    winner = lane.terrain.lowWins ? 1 - highSide : highSide;
   }
-  const highSide = values[0] > values[1] ? 0 : 1;
-  const winner = lane.terrain.lowWins ? 1 - highSide : highSide;
   const loser = 1 - winner;
   const win = lane.cards[winner];
   const lose = lane.cards[loser];
@@ -39,20 +53,35 @@ export function resolveLane(lanes, laneIndex) {
   result.margin = Math.abs(values[0] - values[1]);
 
   let hit = result.margin;
-  if (win && win.suit === 'ember') { hit += EMBER_BONUS; result.notes.push(`Ember +${EMBER_BONUS}`); }
+  if (win && win.suit === 'ember') {
+    const bonus = EMBER_BONUS + (mods[winner].emberPlus ?? 0);
+    hit += bonus;
+    result.notes.push(`Ember +${bonus}`);
+  }
   if (lane.terrain.damageMul) { hit *= lane.terrain.damageMul; result.notes.push(`Crown Hill ×${lane.terrain.damageMul}`); }
-  if (lose && lose.suit === 'tide') { hit = Math.floor(hit / 2); result.notes.push('Tide halves'); }
+  if (lose && lose.suit === 'tide') {
+    const div = mods[loser].tideDiv ?? 2;
+    hit = Math.floor(hit / div);
+    result.notes.push(div === 2 ? 'Tide halves' : `Tide ÷${div}`);
+  }
   result.damage[loser] += hit;
-  if (lose && lose.suit === 'thorn') { result.damage[winner] += THORN_STING; result.notes.push(`Thorn stings ${THORN_STING}`); }
+  if (lose && lose.suit === 'thorn') {
+    const sting = THORN_STING + (mods[loser].stingPlus ?? 0);
+    result.damage[winner] += sting;
+    result.notes.push(`Thorn stings ${sting}`);
+  }
+  if (lose && mods[loser].lossHeal) result.heal[loser] = mods[loser].lossHeal;
 
-  result.defects = Boolean(win) && !lane.terrain.noDefect;
-  if (!result.defects && win) result.notes.push('Sanctuary: no defection');
+  const sealed = win && mods[winner].keepHigh !== undefined && win.value > mods[winner].keepHigh;
+  result.defects = Boolean(win) && !lane.terrain.noDefect && !sealed;
+  if (win && lane.terrain.noDefect) result.notes.push('Sanctuary: no defection');
+  else if (sealed) result.notes.push('sealed: no defection');
   return result;
 }
 
 // What would happen in this lane if `side` put `card` there, everything else unchanged.
-export function forecastLane(lanes, laneIndex, side, card) {
+export function forecastLane(lanes, laneIndex, side, card, mods = NO_MODS) {
   const trial = lanes.map((l) => ({ terrain: l.terrain, cards: [...l.cards] }));
   trial[laneIndex].cards[side] = card;
-  return resolveLane(trial, laneIndex);
+  return resolveLane(trial, laneIndex, mods);
 }

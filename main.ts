@@ -54,7 +54,22 @@ function countTree(dir: string, rel = ''): TreeCount {
   return tally;
 }
 
-// The screenshots the gate will accept: 3 or 4 whole PNG or JPEG files, each named plainly and small enough.
+// An image's pixel size from its header: PNG's IHDR, or the first JPEG start-of-frame marker.
+function imageSize(bytes: Buffer): { w: number; h: number } | null {
+  if (bytes.subarray(1, 4).toString('latin1') === 'PNG') return { w: bytes.readUInt32BE(16), h: bytes.readUInt32BE(20) };
+  let at = 2;
+  while (at + 9 < bytes.length && bytes[at] === 0xff) {
+    const marker = bytes[at + 1];
+    const length = bytes.readUInt16BE(at + 2);
+    const isFrame = marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+    if (isFrame) return { w: bytes.readUInt16BE(at + 7), h: bytes.readUInt16BE(at + 5) };
+    at += 2 + length;
+  }
+  return null;
+}
+
+// The screenshots the gate will accept: 3 or 4 whole PNG or JPEG files, each named plainly, small enough,
+// with a long side of at most 1280 and a short side of at least 480 pixels.
 function checkScreenshots(dir: string): string[] {
   const problems: string[] = [];
   const shots = existsSync(dir) ? readdirSync(dir).filter((n) => !n.startsWith('.')).sort() : [];
@@ -66,8 +81,22 @@ function checkScreenshots(dir: string): string[] {
     if (!SHOT_NAME.test(name)) problems.push(`screenshots/${name}: name not allowed`);
     if (!png && !jpeg) problems.push(`screenshots/${name}: not a PNG or JPEG`);
     if (bytes.length > CAPS.screenshots!.max_bytes) problems.push(`screenshots/${name}: ${bytes.length} bytes, over ${CAPS.screenshots!.max_bytes}`);
+    const size = (png || jpeg) ? imageSize(bytes) : null;
+    if ((png || jpeg) && !size) problems.push(`screenshots/${name}: no image size in its header`);
+    if (size && (Math.max(size.w, size.h) > 1280 || Math.min(size.w, size.h) < 480)) {
+      problems.push(`screenshots/${name}: ${size.w}x${size.h}, needs long side ≤ 1280 and short side ≥ 480`);
+    }
   }
   return problems;
+}
+
+// How much of the judge's source text the dossier carries: the gate caps it at text_max_bytes, and a
+// source that does not fit is cut, so this line says whether every file still goes in whole.
+function textBudget(dossier: Uint8Array): string {
+  const parsed = JSON.parse(Buffer.from(dossier).toString('utf8')) as { text?: string };
+  const used = Buffer.byteLength(parsed.text ?? '', 'utf8');
+  const cut = /left out/.test((parsed.text ?? '').slice(-400));
+  return `source text ${(used / 1024).toFixed(1)} of ${(CAPS.text_max_bytes / 1024).toFixed(0)} KiB${cut ? ' (some files cut)' : ', every file whole'}`;
 }
 
 function handIn(): number {
@@ -90,7 +119,7 @@ function handIn(): number {
   try {
     const dossier = buildDossier(out, CAPS);
     writeFileSync(join(out, 'dossier.json'), dossier);
-    console.log(`turncoat: game/ ${tree.entries} entries, ${(tree.bytes / 1024).toFixed(1)} KiB · dossier ${(dossier.length / 1024).toFixed(1)} KiB → ${out}`);
+    console.log(`turncoat: game/ ${tree.entries} entries, ${(tree.bytes / 1024).toFixed(1)} KiB · dossier ${(dossier.length / 1024).toFixed(1)} KiB · ${textBudget(dossier)} → ${out}`);
     return 0;
   } catch (err) {
     if (!(err instanceof DossierError)) throw err;

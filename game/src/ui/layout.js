@@ -44,7 +44,7 @@ export function cardPlacement(z, ui) {
     const hidden = ui.fogLanes?.[z.lane] && !ui.revealed?.[z.lane];
     return {
       x: at.x, y: at.y, rot: 0, scale: SCALE.lane,
-      faceUp: !hidden || z.side === 0, fogged: hidden, z: 250,
+      faceUp: !hidden || z.side === 0 || Boolean(ui.seeFog), fogged: hidden, z: 250,
     };
   }
   if (z.zone === 'deck' || z.zone === 'discard') {

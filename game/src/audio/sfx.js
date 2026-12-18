@@ -61,3 +61,6 @@ export const sfx = {
   win: () => [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, { at: i * 0.12, dur: 0.45, type: 'triangle', gain: 0.25 })),
   lose: () => [330, 294, 247, 196].forEach((f, i) => tone(f, { at: i * 0.22, dur: 0.6, type: 'sine', gain: 0.22 })),
 };
+
+export function audioContext() { return ctx; }
+export function isMuted() { return muted; }

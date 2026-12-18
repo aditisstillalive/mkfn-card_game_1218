@@ -57,7 +57,7 @@ export function createLedgerPanel(root) {
         + row('Cards defected away', p.stats.gaveAway, r.stats.gaveAway)
         + row('Combos', p.stats.combos, r.stats.combos);
       panel.querySelector('.allegiance').innerHTML = allegianceBar(m, 0) + allegianceBar(m, 1);
-      panel.querySelector('.timeline').innerHTML = lifeTimelineSvg(m.history, 252, 62, Math.max(30, rival.life));
+      panel.querySelector('.timeline').innerHTML = lifeTimelineSvg(m.history, 252, 62, Math.max(...m.maxLife));
     },
   };
 }

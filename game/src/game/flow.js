@@ -1,0 +1,221 @@
+// The match controller: deals each round, alternates placements between you and the rival,
+// plays the lane-by-lane resolution with its flips, hits and defection arcs, then ends the match.
+
+import { createMatch, startRound, place, resolveLaneStep, finishRound } from '../rules/match.js';
+import { resolveLane } from '../rules/lanes.js';
+import { createRng } from '../core/rng.js';
+import { chooseMove, ADVISOR } from '../ai/planner.js';
+import { intentLine } from '../ai/voice.js';
+import { RIVALS, LANE_NAMES } from '../ai/rivals.js';
+import { SUITS } from '../rules/suits.js';
+import { sfx } from '../audio/sfx.js';
+import { recordResult } from './progress.js';
+
+const PACE = { rivalThink: 650, afterPlace: 380, reveal: 380, verdict: 700, afterLane: 820, combo: 900, deal: 110 };
+
+export function freshUi() {
+  return {
+    selected: null, selectedCard: null, hovered: null, hoverLane: -1, canPlay: false, intent: '',
+    revealed: [false, false, false], fogLanes: [false, false, false], previews: [], winners: new Set(), losers: new Set(),
+  };
+}
+
+export function createFlow({ stage, table, ledger, cards, screens, flourish, progress, onShowTitle }) {
+  let m = null;
+  let rival = RIVALS[0];
+  let ui = freshUi();
+  let aiRng = createRng(1);
+  let token = 0;
+
+  const wait = (ms, t) => new Promise((done) => setTimeout(() => done(t === token), ms));
+
+  function render(opts) {
+    if (!m) return;
+    ui.fogLanes = m.lanes.map((l) => Boolean(l.terrain.hidden));
+    ui.selectedCard = m.sides[0].hand.find((c) => c.id === ui.selected) ?? null;
+    cards.sync(m, ui, opts);
+    table.update(m, rival, ui);
+    ledger.update(m, rival);
+  }
+
+  async function startMatch(rivalId, seed = (Date.now() % 1e9) | 0) {
+    const t = ++token;
+    stage.classList.remove('ashen');
+    flourish.clear();
+    screens.hide();
+    rival = RIVALS[rivalId];
+    m = createMatch({ seed, rivalId, rivalLife: rival.life });
+    aiRng = createRng(seed ^ 0x5bd1e995);
+    ui = freshUi();
+    render();
+    if (!(await wait(250, t))) return;
+    nextRound(t);
+  }
+
+  async function nextRound(t) {
+    const drawn = startRound(m);
+    ui = { ...freshUi(), intent: ui.intent };
+    const deal = [];
+    for (let i = 0; i < Math.max(drawn[0].length, drawn[1].length); i++) {
+      if (drawn[0][i]) deal.push(drawn[0][i].id);
+      if (drawn[1][i]) deal.push(drawn[1][i].id);
+    }
+    render({ deal });
+    deal.forEach((_, i) => sfx.deal(i));
+    table.banner(`ROUND ${m.round} · ${m.leader === 0 ? 'YOU LEAD' : 'RIVAL LEADS'}`);
+    if (!(await wait(deal.length * PACE.deal + 450, t))) return;
+    proceed(t);
+  }
+
+  function proceed(t) {
+    if (m.phase === 'resolve') return resolveSequence(t);
+    if (m.turn === 1) return rivalTurn(t);
+    ui.canPlay = true;
+    render();
+    return null;
+  }
+
+  async function rivalTurn(t) {
+    ui.canPlay = false;
+    render();
+    if (!(await wait(PACE.rivalThink, t))) return;
+    const move = chooseMove(m, 1, rival, aiRng);
+    ui.intent = intentLine(move);
+    place(m, 1, move.cardId, move.lane);
+    sfx.snap();
+    render();
+    if (!(await wait(PACE.afterPlace, t))) return;
+    proceed(t);
+  }
+
+  function playerPlace(cardId, lane) {
+    if (!m || !ui.canPlay || m.turn !== 0 || m.phase !== 'place') return false;
+    if (!m.sides[0].hand.some((c) => c.id === cardId) || m.lanes[lane].cards[0]) return false;
+    place(m, 0, cardId, lane);
+    ui.selected = null;
+    ui.hoverLane = -1;
+    ui.canPlay = false;
+    sfx.snap();
+    render();
+    const t = token;
+    wait(PACE.afterPlace, t).then((ok) => ok && proceed(t));
+    return true;
+  }
+
+  async function resolveSequence(t) {
+    ui.canPlay = false;
+    for (let i = 0; i < m.lanes.length; i++) {
+      if (ui.fogLanes[i]) {
+        ui.revealed[i] = true;
+        render();
+        sfx.flip();
+        if (!(await wait(PACE.reveal, t))) return;
+      }
+      const preview = resolveLane(m.lanes, i);
+      ui.previews[i] = preview;
+      const cardsHere = m.lanes[i].cards;
+      if (preview.winner >= 0) {
+        if (cardsHere[preview.winner]) ui.winners.add(cardsHere[preview.winner].id);
+        if (cardsHere[1 - preview.winner]) ui.losers.add(cardsHere[1 - preview.winner].id);
+      }
+      render();
+      if (!(await wait(PACE.verdict, t))) return;
+      const r = resolveLaneStep(m, i);
+      for (const side of [0, 1]) if (r.damage[side]) table.popDamage(side, r.damage[side], LANE_NAMES[i]);
+      if (r.damage[0] || r.damage[1]) sfx.hit(Math.max(...r.damage));
+      const arcs = new Set();
+      if (r.defects && cardsHere[r.winner]) { arcs.add(cardsHere[r.winner].id); sfx.defect(); }
+      ui.winners.clear();
+      ui.losers.clear();
+      render({ arcs });
+      if (!(await wait(PACE.afterLane, t))) return;
+    }
+    const combos = m.combos;
+    finishRound(m);
+    for (const side of [0, 1]) {
+      for (const combo of combos[side]) {
+        table.banner(`${side === 0 ? 'YOUR' : 'RIVAL'} ${combo.name.toUpperCase()}${combo.id === 'triad' ? ' · +3' : ' · +1 CARD'}`, 'combo');
+        if (combo.id === 'triad') table.popDamage(1 - side, 3, 'triad');
+        sfx.combo();
+        render();
+        if (!(await wait(PACE.combo, t))) return;
+      }
+    }
+    render();
+    if (m.phase === 'over') return endMatch(t);
+    return nextRound(t);
+  }
+
+  async function endMatch(t, { instant = false } = {}) {
+    const won = m.winner === 0;
+    if (!instant) recordResult(progress, m.rivalId, won);
+    if (won) {
+      sfx.win();
+      if (instant) flourish.stepTo({ x: 640, y: 300, count: 220, seed: m.seed }, 26);
+      else flourish.play({ x: 640, y: 300, count: 220, seed: m.seed });
+    } else {
+      stage.classList.add('ashen');
+      sfx.lose();
+    }
+    if (!instant && !(await wait(1100, t))) return;
+    screens.result({
+      m, rival, won,
+      onNext: () => startMatch(Math.min(11, m.rivalId + 1)),
+      onRetry: () => startMatch(m.rivalId),
+      onMenu: () => quit(),
+    });
+  }
+
+  function quit() {
+    token++;
+    stage.classList.remove('ashen');
+    flourish.clear();
+    onShowTitle();
+  }
+
+  // ---- input handlers ----
+  function selectCard(cardId) {
+    if (!m || !ui.canPlay) return;
+    if (!m.sides[0].hand.some((c) => c.id === cardId)) return;
+    ui.selected = ui.selected === cardId ? null : cardId;
+    sfx.select();
+    render();
+  }
+
+  function selectByIndex(i) {
+    const card = m?.sides[0].hand[i];
+    if (card) selectCard(card.id);
+  }
+
+  function chooseLane(lane) {
+    if (ui.selected) playerPlace(ui.selected, lane);
+  }
+
+  function hover(cardId) { if (m && ui.hovered !== cardId) { ui.hovered = cardId; render(); } }
+  function hoverLane(lane) { if (m && ui.hoverLane !== lane) { ui.hoverLane = lane; render(); } }
+
+  function hint() {
+    if (!m || !ui.canPlay) return;
+    const move = chooseMove(m, 0, ADVISOR, createRng(m.round));
+    ui.selected = move.cardId;
+    ui.hoverLane = move.lane;
+    ui.intent = `(hint) your ${move.card.value} ${SUITS[move.card.suit].name} → ${LANE_NAMES[move.lane]} lane`;
+    render();
+  }
+
+  // ---- screenshot scenes load a finished state directly ----
+  function loadScene(match, sceneUi, rivalId) {
+    token++;
+    m = match;
+    rival = RIVALS[rivalId];
+    ui = { ...freshUi(), ...sceneUi };
+    render();
+  }
+
+  return {
+    startMatch, selectCard, selectByIndex, chooseLane, hover, hoverLane, hint, quit, loadScene,
+    endInstant: () => endMatch(token, { instant: true }),
+    get match() { return m; },
+    get ui() { return ui; },
+  };
+}

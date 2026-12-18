@@ -1,0 +1,63 @@
+// Real-browser playthrough: serves game/, starts a match from the title with Enter, then plays
+// every placement by clicking a hand card and a lane slot until a result screen appears.
+// Fails on any console error or page error. Saves a few mid-animation frames.
+// usage: node tests/playthrough.mjs <shots-dir> [rivalIndexKeyPresses]
+
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, resolve } from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const globalRoot = process.env.PW_ROOT ?? join(process.env.HOME, '.makefun/tools/node_modules');
+const { chromium } = require(join(globalRoot, 'playwright'));
+
+const root = resolve('game');
+const outDir = process.argv[2] ?? 'out-shots';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const server = http.createServer(async (req, res) => {
+  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  try {
+    const body = await readFile(join(root, path === '/' ? 'index.html' : path));
+    res.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'text/html' });
+    res.end(body);
+  } catch { res.writeHead(404); res.end(); }
+});
+await new Promise((ok) => server.listen(0, ok));
+const port = server.address().port;
+
+const exe = process.env.MKFN_CHROME ?? join(process.env.HOME, '.cache/ms-playwright/chromium-1223/chrome-linux64/chrome');
+const browser = await chromium.launch({ executablePath: exe });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const errors = [];
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('pageerror', (e) => errors.push(String(e)));
+await page.goto(`http://localhost:${port}/`);
+await page.waitForTimeout(400);
+await page.keyboard.press('Enter');
+let frames = 0;
+const t0 = Date.now();
+while (Date.now() - t0 < 180000) {
+  if (await page.locator('.result-screen').count()) break;
+  const playable = page.locator('.card.playable');
+  if (await playable.count()) {
+    await playable.first().click();
+    const open = page.locator('.lane.open .slot-you');
+    if (await open.count()) {
+      if (frames < 3) { await page.screenshot({ path: join(outDir, `play-${frames++}.png`) }); }
+      await open.first().click();
+      await page.waitForTimeout(120);
+      if (frames === 3) { await page.screenshot({ path: join(outDir, 'play-anim.png') }); frames++; }
+    }
+  }
+  await page.waitForTimeout(150);
+}
+const result = await page.locator('.r-head').textContent().catch(() => null);
+await page.waitForTimeout(300);
+await page.screenshot({ path: join(outDir, 'play-end.png') });
+const rounds = await page.locator('.r-sub').textContent().catch(() => '');
+console.log(`result: ${result} · ${rounds} · ${(Date.now() - t0) / 1000}s`);
+await browser.close();
+server.close();
+if (errors.length || !result) { console.error('FAIL', errors.slice(0, 5)); process.exit(1); }
+console.log('OK: played a full match with no errors');

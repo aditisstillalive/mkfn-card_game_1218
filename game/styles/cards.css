@@ -1,0 +1,82 @@
+/* Cards: parchment fronts with a suit-coloured band, brass-lattice backs, the 3D flip and the snap. */
+.card {
+  position: absolute; left: 0; top: 0; width: 120px; height: 168px;
+  transform-origin: 50% 50%; perspective: 900px; will-change: transform;
+}
+.card.interactive { pointer-events: auto; cursor: pointer; }
+.card-inner {
+  position: absolute; inset: 0; transform-style: preserve-3d;
+  transition: transform .42s cubic-bezier(.3, 1.4, .5, 1);
+}
+.card.down .card-inner { transform: rotateY(180deg); }
+.face {
+  position: absolute; inset: 0; border-radius: 11px; backface-visibility: hidden; overflow: hidden;
+  box-shadow: 0 3px 0 #0004, 0 8px 18px #000a;
+}
+.front {
+  background:
+    radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--suit-glow) 38%, #fff8e6) 0 34%, transparent 62%),
+    linear-gradient(160deg, #fffaf0, #efe1c2 70%, #e2cfa6);
+  border: 5px solid var(--suit);
+  outline: 1.5px solid var(--suit-deep); outline-offset: -9px;
+}
+.corner { position: absolute; display: flex; flex-direction: column; align-items: center; line-height: .9; }
+.corner b {
+  font: 700 40px/1 var(--serif); color: var(--suit-deep);
+  text-shadow: 0 1px 0 #fff8;
+}
+.corner svg { margin-top: 2px; }
+.corner.tl { left: 6px; top: 5px; }
+.corner.br { right: 6px; bottom: 4px; transform: rotate(180deg); }
+.corner.br b { font-size: 26px; opacity: .75; }
+.heart { position: absolute; left: 50%; top: 42%; transform: translate(-42%, -50%); filter: drop-shadow(0 2px 2px #0005); }
+.power {
+  position: absolute; left: 0; right: 0; top: 112px; text-align: center;
+  font: 700 9.5px var(--sans); letter-spacing: .06em; color: var(--suit-deep); opacity: .85;
+}
+.crest {
+  position: absolute; left: 7px; bottom: 7px; width: 16px; height: 18px;
+}
+.crest i {
+  position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
+}
+.crest-you i { background: var(--you); }
+.crest-rival i { background: var(--rival); }
+.crest .turn { display: none; }
+.card.defector .crest { width: 30px; }
+.card.defector .crest .turn {
+  display: block; position: absolute; left: 0; right: 0; top: -1px; text-align: center;
+  font: 900 13px/18px var(--sans); color: #fff;
+}
+.card.defector .front::after {
+  content: "TURNCOAT"; position: absolute; right: -24px; top: 16px; transform: rotate(38deg);
+  width: 100px; text-align: center; font: 800 9px/14px var(--sans); letter-spacing: .12em; color: #fff;
+  background: var(--crest-color, var(--rival));
+}
+.card.defector.origin-you .front::after { --crest-color: var(--you); }
+.back {
+  transform: rotateY(180deg);
+  background:
+    repeating-linear-gradient(45deg, #c9a45c22 0 2px, transparent 2px 12px),
+    repeating-linear-gradient(-45deg, #c9a45c22 0 2px, transparent 2px 12px),
+    radial-gradient(circle at 50% 50%, #3a1d33, #170a18 75%);
+  border: 5px solid #2a1426; outline: 1.5px solid var(--brass); outline-offset: -9px;
+}
+.back-art {
+  position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; transform: translate(-50%, -50%) rotate(45deg);
+  border: 2px solid var(--brass); background: #2a1426; display: grid; place-items: center;
+}
+.back-art span { transform: rotate(-45deg); font: 700 30px var(--serif); color: var(--brass); }
+.fog-veil {
+  display: none; position: absolute; inset: 0; border-radius: 11px; pointer-events: none;
+  background: linear-gradient(#b8c4d088, #6c7a8a99); color: #fff; font: 800 13px var(--sans);
+  letter-spacing: .3em; align-items: flex-end; justify-content: center; padding-bottom: 28px;
+}
+.card.fogged:not(.down) .fog-veil { display: flex; }
+.card.selected .face { box-shadow: 0 0 0 3px #fff, 0 0 26px 6px var(--suit-glow), 0 12px 24px #000c; }
+.card.playable:hover .face { box-shadow: 0 0 0 2px var(--brass), 0 12px 24px #000c; }
+.card.landed { animation: snap .32s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes snap { 0% { filter: brightness(1.35); } 100% { filter: brightness(1); } }
+.card.winner .face { box-shadow: 0 0 0 3px #fff8, 0 0 30px 8px var(--suit-glow); }
+.card.loser { filter: saturate(.55) brightness(.8); }
+.card.flying .face { box-shadow: 0 0 22px 6px var(--suit-glow), 0 22px 40px #000c; }

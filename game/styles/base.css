@@ -1,0 +1,41 @@
+/* Page frame, palette and the fixed 1280x800 stage scaled to the window. */
+:root {
+  --brass: #d2ab62;
+  --brass-dim: #8a6c35;
+  --ink: #f3e8cf;
+  --ink-dim: #b9a98a;
+  --felt: #0d2b29;
+  --you: #39c2b0;
+  --rival: #e0485e;
+  --ember: #e8553e;
+  --tide: #3d8fe6;
+  --thorn: #3fb062;
+  --crown: #e7b43c;
+  --serif: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "DejaVu Serif", serif;
+  --sans: "Trebuchet MS", "Segoe UI", "DejaVu Sans", Verdana, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #050b0b; overflow: hidden; }
+body { color: var(--ink); font-family: var(--sans); user-select: none; }
+#viewport { position: fixed; inset: 0; display: grid; place-items: center; }
+#stage {
+  position: relative; width: 1280px; height: 800px; overflow: hidden;
+  transform-origin: center center; background: var(--felt);
+}
+#felt, #flourish { position: absolute; inset: 0; }
+#flourish { pointer-events: none; z-index: 700; }
+#table, #cards, #screens { position: absolute; inset: 0; }
+#cards { pointer-events: none; z-index: 100; }
+#screens { z-index: 600; pointer-events: none; }
+#screens > * { pointer-events: auto; }
+.no-motion *, .no-motion *::before, .no-motion *::after { transition: none !important; animation: none !important; }
+button {
+  font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--brass);
+  background: linear-gradient(#3a2a12, #1d150a); border-radius: 6px; padding: 8px 18px;
+  letter-spacing: .08em; text-transform: uppercase; font-size: 14px;
+}
+button:hover { background: linear-gradient(#5a4220, #2d200d); }
+kbd {
+  display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid var(--brass-dim);
+  border-radius: 4px; font: 12px var(--sans); color: var(--ink); text-align: center; background: #0006;
+}

@@ -13,14 +13,16 @@ Win big and you arm your rival. Win by one and you keep your best cards close.
 
 ![TURNCOAT table](screenshots/1-table.jpg)
 
-**Scope:** 40 cards in 4 suits (Ember ▲ red, Tide ● blue, Thorn ◆ green, Crown ★ gold), 6 lane terrains,
+**Scope:** 40 cards in 4 suits (Ember ▲ red, Tide ● blue, Thorn ◆ green, Crown ★ gold), 12 lane terrains,
 Triad and Run combos, a ladder of 12 rivals, each with a readable play style and a signature edict, and
-12 boons to claim on the way up (the Court gains life for every boon you carry). Defectors keep their
-origin crest, so your old cards show face-up in the rival's hand. Live forecasts on every lane, a
-chronicle, a ledger and allegiance bars; slide, arc, flip and snap card motion; synthesised sound and
-an original generated soundtrack. No libraries, no assets, no network.
+18 boons to claim on the way up (the Court gains life for every boon you carry). Defectors keep their
+origin crest, so your old cards show face-up in the rival's hand. Live forecasts on every lane, recent
+plays at the table's side, and a ledger drawer with chronicle, stats and allegiance bars. Cards slide,
+deal, flip and snap; a defector bursts out of its lane and arcs face-up into the loser's deck with a
+ghost trail. A candlelit velvet court table, suit art on every card, synthesised sound and an original
+generated soundtrack. No libraries, no image or audio files, no network.
 
-**Controls:** mouse, or `1`–`5` pick a card, `Q` `W` `E` place it, `H` hint, `M` mute, `Enter` continue.
+**Controls:** mouse, or `1`–`5` pick a card, `Q` `W` `E` place it, `H` hint, `L` ledger, `M` mute, `Enter` continue.
 
 ## Code map
 
@@ -28,10 +30,10 @@ an original generated soundtrack. No libraries, no assets, no network.
 | --- | --- |
 | `game/src/rules/` | the card game itself: suits, deck, terrains, lanes, combos, modifiers, match state machine |
 | `game/src/ai/` | rival roster, move planner, the rival's voice |
-| `game/src/ui/` | table, cards, motion, sidebar, screens, procedural portraits, felt and confetti |
+| `game/src/ui/` | table, cards, motion, ledger drawer, screens, procedural portraits, court table and confetti |
 | `game/src/audio/` | synthesised effects and music |
 | `game/src/game/` | match flow, input, ladder progress |
-| `game/src/shots/` | screenshot scenes replayed from fixed seeds |
+| `game/src/shots/` | screenshot scenes replayed from fixed seeds, the game's own animations paused on one frame |
 | `tests/` | headless balance simulation and a real-browser playthrough |
 
 ## Play

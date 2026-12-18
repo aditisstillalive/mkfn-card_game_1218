@@ -34,6 +34,7 @@ let flow = null;
 const table = createTableView(document.getElementById('table'), {
   onLaneClick: (lane) => flow.chooseLane(lane),
   onLaneHover: (lane) => flow.hoverLane(lane),
+  onLedger: () => ledger.toggle(),
 });
 const ledger = createLedgerPanel(document.getElementById('table'));
 const cards = createCardMotion(document.getElementById('cards'), {
@@ -45,6 +46,7 @@ const flourish = createFlourish(document.getElementById('flourish'));
 
 function openTitle(prog = progress) {
   mode = 'title';
+  ledger.close();
   stage.classList.add('at-title');
   showTitle(screensRoot, { progress: prog, onPick: (id) => begin(id) });
 }
@@ -79,6 +81,7 @@ bindKeyboard({
   },
   pickLane: (lane) => mode === 'match' && flow.chooseLane(lane),
   hint: () => mode === 'match' && flow.hint(),
+  ledger: () => mode !== 'title' && ledger.toggle(),
   confirm: () => {
     if (mode === 'title') begin(unlockedUpTo(progress));
     else if (mode === 'result') {

@@ -2,13 +2,14 @@
 
 export const STAGE = { w: 1280, h: 800 };
 export const CARD = { w: 120, h: 168 };
-export const LANE_X = [215, 445, 675];
-export const LANE_Y = [262, 462]; // rival slot row, player slot row
-export const HAND_Y = [702, 74];
-export const HAND_X = 470;
-export const PILE_X = { deck: 850, discard: 945 };
-export const EXILE = { x: 890, y: 470 };
-export const SCALE = { hand: [1, 0.62], lane: 0.88, pile: 0.6, exile: 0.5 };
+export const LANE_X = [400, 652, 904];
+export const LANE_TOP = 182;
+export const LANE_Y = [302, 532]; // rival slot row, player slot row
+export const HAND_Y = [718, 104];
+export const HAND_X = 652;
+export const PILE_X = { deck: 1100, discard: 1195 };
+export const EXILE = { x: 1156, y: 516 };
+export const SCALE = { hand: [1, 0.62], lane: 0.92, pile: 0.6, exile: 0.5 };
 
 export function laneSlotCenter(lane, side) {
   return { x: LANE_X[lane], y: side === 0 ? LANE_Y[1] : LANE_Y[0] };
@@ -41,6 +42,8 @@ export function cardPlacement(z, ui) {
   }
   if (z.zone === 'lane') {
     const at = laneSlotCenter(z.lane, z.side);
+    // A lane that has resolved keeps its loser (and a winner that stayed) in place until the next deal.
+    if (z.resolved) return { x: at.x, y: at.y, rot: 0, scale: SCALE.lane, faceUp: true, spent: true, z: 240 };
     const hidden = ui.fogLanes?.[z.lane] && !ui.revealed?.[z.lane];
     return {
       x: at.x, y: at.y, rot: 0, scale: SCALE.lane,

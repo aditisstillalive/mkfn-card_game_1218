@@ -13,7 +13,7 @@ const globalRoot = process.env.PW_ROOT ?? join(process.env.HOME, '.makefun/tools
 const { chromium } = require(join(globalRoot, 'playwright'));
 
 const root = resolve('game');
-const outDir = process.argv[2] ?? 'out-shots';
+const outDir = process.argv[2] ?? 'out/shots';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const server = http.createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -35,6 +35,15 @@ page.on('pageerror', (e) => errors.push(String(e)));
 await page.goto(`http://localhost:${port}/`);
 await page.waitForTimeout(400);
 await page.keyboard.press('Enter');
+// The ledger drawer opens and closes on L.
+await page.waitForTimeout(1500);
+await page.keyboard.press('l');
+await page.waitForTimeout(500);
+if (!(await page.locator('.ledger.open').count())) errors.push('ledger drawer did not open on L');
+await page.screenshot({ path: join(outDir, 'ledger.png') });
+await page.keyboard.press('l');
+await page.waitForTimeout(400);
+if (await page.locator('.ledger.open').count()) errors.push('ledger drawer did not close on L');
 let frames = 0;
 let resolveShots = 0;
 const t0 = Date.now();

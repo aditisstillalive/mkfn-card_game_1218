@@ -7,6 +7,8 @@
 //   tideDiv         Tide loss divisor (2 base)   keepHigh           your winners above this never defect
 //   lossHeal        heal when you lose a lane    winsTies           you win ties instead of both burning
 //   seeFog          you see the rival's fogged cards   handPlus     hand size bonus   lifeBonus  starting life bonus
+//   winPlus         extra damage on every lane you win   suitPlus:{suit:n}  value bonus for one suit
+//   tieHeal         heal when a lane ties and both cards burn
 
 export const EDICTS = [
   { name: 'Short Oar', text: 'Holds one card fewer each round.', mods: { handPlus: -1 } },
@@ -36,6 +38,12 @@ export const BOONS = [
   { id: 'vanguard', name: 'Vanguard', glyph: '⇤', text: 'Your left-lane card is +1.', mods: { laneBonus: [1, 0, 0] } },
   { id: 'masked', name: 'Masked', glyph: '?', text: 'Your cards in Fog lanes are +2.', mods: { fogBonus: 2 } },
   { id: 'loyalist', name: 'Loyalist', glyph: '⇄', text: 'Turncoats in your hand are +1.', mods: { turncoatBonus: 1 } },
+  { id: 'coin-weigher', name: 'Coin Weigher', glyph: '=', text: 'You win ties instead of both burning.', mods: { winsTies: true } },
+  { id: 'centre-seat', name: 'Centre Seat', glyph: '⊙', text: 'Your centre-lane card is +1.', mods: { laneBonus: [0, 1, 0] } },
+  { id: 'rearguard', name: 'Rearguard', glyph: '⇥', text: 'Your right-lane card is +1.', mods: { laneBonus: [0, 0, 1] } },
+  { id: 'hard-edge', name: 'Hard Edge', glyph: '!', text: 'Every lane you win deals +1.', mods: { winPlus: 1 } },
+  { id: 'kingsguard', name: 'Kingsguard', glyph: '♛', text: 'Your Crown cards are +1.', mods: { suitPlus: { crown: 1 } } },
+  { id: 'gravedigger', name: 'Gravedigger', glyph: '†', text: 'Heal 2 whenever a lane ties.', mods: { tieHeal: 2 } },
 ];
 
 export const BOON_BY_ID = Object.fromEntries(BOONS.map((b) => [b.id, b]));
@@ -47,6 +55,10 @@ export function combineMods(list) {
     for (const [key, value] of Object.entries(mods)) {
       if (key === 'keepHigh') out.keepHigh = Math.min(out.keepHigh ?? 99, value);
       else if (key === 'laneBonus') out.laneBonus = (out.laneBonus ?? [0, 0, 0]).map((v, i) => v + value[i]);
+      else if (key === 'suitPlus') {
+        out.suitPlus = { ...(out.suitPlus ?? {}) };
+        for (const [suit, by] of Object.entries(value)) out.suitPlus[suit] = (out.suitPlus[suit] ?? 0) + by;
+      }
       else if (typeof value === 'boolean') out[key] = out[key] || value;
       else out[key] = (out[key] ?? 0) + value;
     }

@@ -131,7 +131,7 @@ export function resolveLaneStep(m, laneIndex) {
   for (const side of [0, 1]) {
     const card = lane.cards[side];
     if (!card) continue;
-    if (r.exiled) {
+    if (r.exiled || (r.banished && side === r.winner)) {
       m.exiled.push(card);
       m.sides[side].stats.exiled += 1;
     } else if (side === r.winner && r.defects) {
@@ -164,7 +164,7 @@ export function finishRound(m) {
       emit(m, 'combo', { side, combo: combo.id });
     }
   }
-  m.lanes.forEach((lane) => { lane.cards = [null, null]; });
+  // The lanes keep their cards for the table to show until startRound draws new terrains.
   m.history.push({ round: m.round, life: [m.sides[0].life, m.sides[1].life] });
   const [a, b] = [m.sides[0].life, m.sides[1].life];
   if (a <= 0 || b <= 0) {
@@ -192,10 +192,14 @@ export function cardZones(m) {
     s.discard.forEach((c, i) => zones.set(c.id, { card: c, zone: 'discard', side, index: i }));
     s.hand.forEach((c, i) => zones.set(c.id, { card: c, zone: 'hand', side, index: i, count: s.hand.length }));
   });
-  // A resolved lane's cards stay in m.lanes (Crown auras still count for later lanes) but already sit
-  // in their new piles, so only unresolved lanes place their cards on the table.
+  // A resolved lane's cards stay in m.lanes (Crown auras still count for later lanes) and already sit
+  // in their new piles. Until the next deal the table keeps showing the cards that went to a discard
+  // in the lane they fought in; a defector or an exiled card is drawn where it went.
   m.lanes.forEach((lane, li) => lane.cards.forEach((c, side) => {
-    if (c && !m.results[li]) zones.set(c.id, { card: c, zone: 'lane', side, lane: li, index: 0 });
+    if (!c) return;
+    const r = m.results[li];
+    if (!r) zones.set(c.id, { card: c, zone: 'lane', side, lane: li, index: 0 });
+    else if (!r.exiled && !((r.defects || r.banished) && side === r.winner)) zones.set(c.id, { card: c, zone: 'lane', side, lane: li, index: 0, resolved: true });
   }));
   m.exiled.forEach((c, i) => zones.set(c.id, { card: c, zone: 'exile', side: -1, index: i }));
   return zones;

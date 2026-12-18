@@ -23,6 +23,7 @@ export function createCardElement(card) {
       <div class="face front">
         <div class="corner tl"><b>${card.value}</b>${suitSvg(card.suit, 22, { emblem: false })}</div>
         <div class="corner br"><b>${card.value}</b></div>
+        <div class="art"><i></i></div>
         <div class="heart">${suitSvg(card.suit, 64)}</div>
         <div class="power">${SHORT_POWER[card.suit]}</div>
         <div class="crest crest-${card.origin === 0 ? 'you' : 'rival'}"><i></i><span class="turn">⇄</span></div>

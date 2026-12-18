@@ -27,6 +27,7 @@ function scoreOutcome(r, side, mine, theirs, w) {
   const foe = 1 - side;
   let score = w.greed * r.damage[foe] - w.guard * r.damage[side];
   if (r.winner === side && r.defects) score -= w.gift * Math.max(0, cardWorth(mine) - 4) * 0.7;
+  if (r.winner === side && r.banished) score -= w.gift * Math.max(0, cardWorth(mine) - 3) * 0.5;
   if (r.winner === foe && r.defects && theirs) score += (0.3 + w.steal) * Math.max(0, cardWorth(theirs) - 4) * 0.6;
   if (r.exiled) score -= 0.25 * (cardWorth(mine) - (theirs ? cardWorth(theirs) : 0));
   return score;

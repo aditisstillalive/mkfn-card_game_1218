@@ -1,7 +1,10 @@
 // Screenshot scenes (?shot=table|title|win|loss&seed=N): real matches played out by the planner on
-// both sides from a fixed seed, stopped at a telling moment and rendered with motion off.
+// both sides from a fixed seed and stopped at a telling moment. The scene then starts the game's own
+// animations (a lane falling, a deal, a flash, a drain) and pauses every one of them on a single
+// frame, so the still shows real motion caught mid-flight rather than a mock-up.
 
 import { createMatch, startRound, place, resolveRound } from '../rules/match.js';
+import { resolveLane } from '../rules/lanes.js';
 import { createRng } from '../core/rng.js';
 import { chooseMove, ADVISOR } from '../ai/planner.js';
 import { intentLine } from '../ai/voice.js';
@@ -13,7 +16,10 @@ const RUN_BOONS = ['loyalist', 'ember-oath', 'second-sight', 'thick-skin', 'bram
   'vanguard', 'scavenger', 'royal-patron', 'masked', 'deep-tide', 'long-reach'];
 const runBoons = (rivalId) => RUN_BOONS.slice(0, rivalId);
 
-function playOut(seed, rivalId, { stopRound = Infinity, stopAfterPlacements = 0 } = {}) {
+// Milliseconds into each scene's animations at which the frame is held.
+const HOLD = { table: 300, title: 1000, win: 190, loss: 2300 };
+
+function playOut(seed, rivalId, { stopAtResolve = Infinity } = {}) {
   const rival = RIVALS[rivalId];
   const boons = runBoons(rivalId);
   const m = createMatch({ seed, rivalId, rivalLife: rivalLifeFor(rival.life, boons), mods: matchMods(rivalId, boons) });
@@ -22,15 +28,13 @@ function playOut(seed, rivalId, { stopRound = Infinity, stopAfterPlacements = 0 
   let lastRivalMove = null;
   while (m.phase !== 'over') {
     startRound(m);
-    let placed = 0;
     while (m.phase === 'place') {
-      if (m.round === stopRound && placed >= stopAfterPlacements && m.turn === 0) return { m, lastRivalMove };
       const side = m.turn;
       const move = chooseMove(m, side, side === 0 ? ADVISOR : rival, rng);
       if (side === 1) lastRivalMove = move;
       place(m, side, move.cardId, move.lane);
-      placed++;
     }
+    if (m.round === stopAtResolve) return { m, lastRivalMove };
     resolveRound(m);
   }
   return { m, lastRivalMove };
@@ -45,38 +49,60 @@ function seedWhere(seed, rivalId, test) {
   return seed;
 }
 
+function hold(ms) {
+  for (const anim of document.getAnimations()) {
+    anim.pause();
+    anim.currentTime = ms;
+  }
+}
+
+// The cover: every lane full, and the left lane falling. Your card has just beaten theirs, the hit
+// lands on their card, and your winner bursts out of its slot and arcs face-up toward their deck.
+function coverMoment(seed, rivalId) {
+  const good = (m, strict) => {
+    if (m.phase !== 'resolve' || m.lanes.some((l) => !l.cards[0] || !l.cards[1] || l.terrain.hidden)) return false;
+    const r = resolveLane(m.lanes, 0, m.mods);
+    if (r.winner !== 0 || !r.defects || r.damage[1] < 4 || m.sides[1].life - r.damage[1] <= 0) return false;
+    if (!strict) return true;
+    const ahead = [1, 2].map((i) => resolveLane(m.lanes, i, m.mods).winner);
+    return m.sides[1].hand.some((c) => c.origin === 0) && ahead.includes(0) && Math.abs(m.sides[0].life - m.sides[1].life) <= 12;
+  };
+  for (const strict of [true, false]) {
+    for (let s = seed; s < seed + 300; s++) {
+      for (const round of [4, 3, 5, 6]) {
+        const out = playOut(s, rivalId, { stopAtResolve: round });
+        if (good(out.m, strict)) return out;
+      }
+    }
+  }
+  return playOut(seed, rivalId, { stopAtResolve: 3 });
+}
+
 export function runScene(name, seed, flow, showTitleScreen) {
   if (name === 'title') {
     showTitleScreen({ beaten: [0, 1, 2, 3, 4], matches: 9, boons: runBoons(5) });
+    hold(HOLD.title);
     return;
   }
   if (name === 'win' || name === 'loss') {
     const rivalId = name === 'win' ? 6 : 11;
     const wantWin = name === 'win';
-    const s = seedWhere(seed, rivalId, (m) => (m.winner === 0) === wantWin && m.round >= 5);
+    // Victory: you took the left lane in the last round, so its flash shows beside the result card.
+    // Defeat: a few of your cards already serve the rival, and they are what drains away.
+    const turned = (m) => [...m.sides[1].deck, ...m.sides[1].hand, ...m.sides[1].discard].filter((c) => c.origin === 0).length;
+    const s = seedWhere(seed, rivalId, (m) => (m.winner === 0) === wantWin && m.round >= 5
+      && (wantWin ? m.results[0]?.winner === 0 : turned(m) >= 3 && !m.results[0]?.exiled));
     const { m } = playOut(s, rivalId);
     flow.loadScene(m, { intent: '' }, rivalId);
     flow.endInstant();
+    if (wantWin) flow.sceneFlash(0);
+    hold(HOLD[name]);
     return;
   }
-  // table: Orrin Vex the Thief, mid-round, your turn with a card lifted and forecasts on the lanes
-  // The first seed whose moment shows your old cards face-up in the rival's hand and both sides
-  // with a card down in a lane you can read.
+  // table: Orrin Vex the Thief, round resolving, the left lane caught mid-defection
   const rivalId = 5;
-  const telling = (s) => {
-    const { m } = playOut(s, rivalId, { stopRound: 4, stopAfterPlacements: 3 });
-    if (m.phase !== 'place') return false;
-    const turncoats = m.sides[1].hand.filter((c) => c.origin === 0).length;
-    const visibleRival = m.lanes.filter((l) => l.cards[1] && !l.terrain.hidden).length;
-    const close = Math.abs(m.sides[0].life - m.sides[1].life) <= 10;
-    return turncoats >= 1 && visibleRival >= 2 && m.sides[0].hand.length >= 4 && close;
-  };
-  let pickSeed = seed;
-  while (pickSeed < seed + 300 && !telling(pickSeed)) pickSeed++;
-  const { m, lastRivalMove } = playOut(pickSeed, rivalId, { stopRound: 4, stopAfterPlacements: 3 });
-  const pick = chooseMove(m, 0, ADVISOR, createRng(seed));
-  flow.loadScene(m, {
-    selected: pick?.cardId ?? null, hoverLane: pick?.lane ?? -1, canPlay: true,
-    intent: lastRivalMove ? intentLine(lastRivalMove) : '',
-  }, rivalId);
+  const { m, lastRivalMove } = coverMoment(seed, rivalId);
+  flow.loadScene(m, { intent: lastRivalMove ? intentLine(lastRivalMove) : '' }, rivalId);
+  flow.sceneLand(0);
+  hold(HOLD.table);
 }

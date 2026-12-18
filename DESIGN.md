@@ -17,29 +17,36 @@ Every card that wins a lane defects to the loser's deck.
 - Each round: 3 lanes, each with a terrain. Draw to 5. Leader alternates. Players take turns placing
   one card per lane (leader, follower, ...): six placements.
 - Resolve left to right. Higher effective value wins and deals the margin as damage.
-  Then the winning card defects into the loser's discard; the loser's card goes home.
-  Tie: both cards are exiled.
+  Then the winning card defects into the loser's draw pile; the loser's card goes to its own discard
+  (it stays shown in its lane until the next deal). Tie: both cards are exiled.
 - Suits: Ember (red triangle) +2 damage when it wins. Tide (blue circle) halves damage when it loses.
   Thorn (green diamond) deals 2 to the winner when it loses. Crown (gold star) +1 to your neighbouring lanes.
 - Combos: Triad (same suit in all three lanes) +3 damage. Run (three consecutive values) draws 1 extra card.
-- Terrains: Open Field, Ember Road, Mirror Pool (low wins), Crown Hill (x2 damage), Fog Bank (face down
-  until resolution), Sanctuary (no defection).
+- Terrains (12): Open Field, Ember Road (Ember +2), Mirror Pool (low wins), Crown Hill (x2 damage),
+  Fog Bank (face down until resolution), Sanctuary (no defection), Tidal Flats (Tide +2), Briar Gate
+  (Thorn sting doubled), Gallows Square (+3 damage), Truce Stone (no damage, still defects), Exile Pass
+  (the winner is exiled instead of defecting), Low Bridge (values above 7 count as 7).
+- Boons (18): the first 12 plus Coin Weigher (win ties), Centre Seat and Rearguard (+1 in a lane),
+  Hard Edge (+1 damage per lane won), Kingsguard (Crown cards +1), Gravedigger (heal 2 on a tie).
 - Defectors keep their origin crest, so you can see your old cards in the rival's hand.
 - 12 rivals on a ladder, each with a readable play style and a one-line tell.
 - Each rival has an edict that bends the rules on its side (rules/mods.js). The first win over a rival
   offers 3 boons; you keep one for the run. The Court gains +3 life per boon you carry.
 - Defectors are shuffled into the loser's draw pile (not its discard), so they come back into play soon.
-- Balance (tests/simulate.mjs, advisor vs rival, 200 seeds): fresh 84% down to 12-18% for the final rival;
-  on a run with one boon per rival beaten, 34-85%.
+- Balance (tests/simulate.mjs, advisor vs rival, 200 seeds, 12 terrains): fresh 84% down to 14% for the
+  final rival; on a run with one boon per rival beaten, 32-84%.
 
 ## Cover-shot spec (1-table)
-Dense, no empty background: rival panel with portrait, style, life bar and deck/discard/defector counts;
-rival hand with face-up defectors; three lanes with terrain banners, both cards face-up, outcome badges
-(+N damage, DEFECTS); a defecting card mid-arc; chronicle log and telemetry (round, damage, defections,
-suit mix bars) in the sidebar; player hand of 5 fanned with a forecast; life totals large.
+The table fills the frame (the ledger is a drawer, closed). A one-line rule banner across the top. All
+three lanes full; the left lane falling: a big damage number over the beaten card, a DEFECTS starburst
+where the winner left, and the winner caught face-up mid-arc toward the rival's deck with a ghost trail.
+Lane verdicts in large type. Rival panel with a large portrait and the edict; rival hand with a face-up
+turncoat; suit key and recent plays down the left; round and the rival's read down the right.
+Every effect is the game's own Web Animation, paused on one frame by the scene (src/shots/scenes.js).
 
 ## The four shots, one depth pillar each
-1. Table mid-resolution (lanes, terrain, defection, forecast, telemetry).
-2. Title: rule sentence, 12-rival court ladder, suit legend with powers, scope counts.
-3. Win: flourish, match stats, life timeline, next rival unlocked.
-4. Loss: ashen table, rival taunt, life timeline, defection ledger.
+1. Table mid-defection (the rule in action, terrains, forecasts, the rival's read).
+2. Title: rule sentence, true scope counts, 12-rival court ladder, suit legend, 12 terrains, a hand
+   being dealt (one card in the air, one mid-flip).
+3. Win: the winning lane's flash beside the result card, confetti, stats, life timeline, a boon pick.
+4. Loss: ashen table, your cards draining up into the rival's portrait, taunt, defection ledger.

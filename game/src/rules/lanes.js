@@ -22,6 +22,8 @@ export function effectiveValue(lanes, laneIndex, side, mods = NO_MODS) {
   value += my.laneBonus?.[laneIndex] ?? 0;
   if (lane.terrain.hidden) value += my.fogBonus ?? 0;
   if (my.turncoatBonus && card.origin !== side) value += my.turncoatBonus;
+  value += my.suitPlus?.[card.suit] ?? 0;
+  if (lane.terrain.cap) value = Math.min(value, lane.terrain.cap);
   return value;
 }
 
@@ -38,6 +40,7 @@ export function resolveLane(lanes, laneIndex, mods = NO_MODS) {
     if (tieTaker === undefined) {
       result.exiled = true;
       result.notes.push('tie: both exiled');
+      for (const s of [0, 1]) if (mods[s].tieHeal && lane.cards[s]) result.heal[s] = mods[s].tieHeal;
       return result;
     }
     winner = tieTaker;
@@ -58,6 +61,8 @@ export function resolveLane(lanes, laneIndex, mods = NO_MODS) {
     hit += bonus;
     result.notes.push(`Ember +${bonus}`);
   }
+  if (mods[winner].winPlus) hit += mods[winner].winPlus;
+  if (lane.terrain.damagePlus) { hit += lane.terrain.damagePlus; result.notes.push(`Gallows +${lane.terrain.damagePlus}`); }
   if (lane.terrain.damageMul) { hit *= lane.terrain.damageMul; result.notes.push(`Crown Hill ×${lane.terrain.damageMul}`); }
   if (lose && lose.suit === 'tide') {
     const div = mods[loser].tideDiv ?? 2;
@@ -66,15 +71,21 @@ export function resolveLane(lanes, laneIndex, mods = NO_MODS) {
   }
   result.damage[loser] += hit;
   if (lose && lose.suit === 'thorn') {
-    const sting = THORN_STING + (mods[loser].stingPlus ?? 0);
+    const sting = (THORN_STING + (mods[loser].stingPlus ?? 0)) * (lane.terrain.stingMul ?? 1);
     result.damage[winner] += sting;
     result.notes.push(`Thorn stings ${sting}`);
+  }
+  if (lane.terrain.noDamage) {
+    result.damage = [0, 0];
+    result.notes.push('Truce: no damage');
   }
   if (lose && mods[loser].lossHeal) result.heal[loser] = mods[loser].lossHeal;
 
   const sealed = win && mods[winner].keepHigh !== undefined && win.value > mods[winner].keepHigh;
-  result.defects = Boolean(win) && !lane.terrain.noDefect && !sealed;
+  result.banished = Boolean(win) && Boolean(lane.terrain.banishWinner);
+  result.defects = Boolean(win) && !lane.terrain.noDefect && !sealed && !result.banished;
   if (win && lane.terrain.noDefect) result.notes.push('Sanctuary: no defection');
+  else if (result.banished) result.notes.push('winner exiled');
   else if (sealed) result.notes.push('sealed: no defection');
   return result;
 }

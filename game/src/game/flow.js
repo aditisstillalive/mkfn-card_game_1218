@@ -114,6 +114,27 @@ export function createFlow({ stage, table, ledger, cards, screens, flourish, pro
     return true;
   }
 
+  // One lane falls: its damage lands, the winner's half flashes, and a winner that defects bursts out
+  // of its slot and arcs face-up into the loser's deck.
+  function landLane(i, { persist = false } = {}) {
+    const cardsHere = [...m.lanes[i].cards];
+    const r = resolveLaneStep(m, i);
+    if (r.winner >= 0) table.laneFlash(i, r.winner);
+    for (const side of [0, 1]) if (r.damage[side]) table.popDamage(side, r.damage[side], LANE_NAMES[i], i, { persist });
+    if (r.damage[0] || r.damage[1]) sfx.hit(Math.max(...r.damage));
+    if (Math.max(...r.damage) >= 7 && !persist) shake();
+    const arcs = new Set();
+    if (r.defects && cardsHere[r.winner]) {
+      arcs.add(cardsHere[r.winner].id);
+      table.defectBurst(i, r.winner, { persist });
+      sfx.defect();
+    }
+    ui.winners.clear();
+    ui.losers.clear();
+    render({ arcs });
+    return r;
+  }
+
   async function resolveSequence(t) {
     ui.canPlay = false;
     for (let i = 0; i < m.lanes.length; i++) {
@@ -132,15 +153,7 @@ export function createFlow({ stage, table, ledger, cards, screens, flourish, pro
       }
       render();
       if (!(await wait(PACE.verdict, t))) return;
-      const r = resolveLaneStep(m, i);
-      for (const side of [0, 1]) if (r.damage[side]) table.popDamage(side, r.damage[side], LANE_NAMES[i]);
-      if (r.damage[0] || r.damage[1]) sfx.hit(Math.max(...r.damage));
-      if (Math.max(...r.damage) >= 7) shake();
-      const arcs = new Set();
-      if (r.defects && cardsHere[r.winner]) { arcs.add(cardsHere[r.winner].id); sfx.defect(); }
-      ui.winners.clear();
-      ui.losers.clear();
-      render({ arcs });
+      landLane(i);
       if (!(await wait(PACE.afterLane, t))) return;
     }
     const combos = m.combos;
@@ -233,8 +246,21 @@ export function createFlow({ stage, table, ledger, cards, screens, flourish, pro
     render();
   }
 
+  // Play one lane's fall with its real motion; the scene then pauses every animation on one frame.
+  function sceneLand(i) {
+    cards.setMotion(true);
+    const r = landLane(i, { persist: true });
+    cards.setMotion(false);
+    return r;
+  }
+
+  // Light up every lane of the last round that `side` won.
+  function sceneFlash(side) {
+    m.results.forEach((r, i) => { if (r && r.winner === side) table.laneFlash(i, side); });
+  }
+
   return {
-    startMatch, selectCard, selectByIndex, chooseLane, hover, hoverLane, hint, quit, loadScene,
+    startMatch, selectCard, selectByIndex, chooseLane, hover, hoverLane, hint, quit, loadScene, sceneLand, sceneFlash,
     endInstant: () => endMatch(token, { instant: true }),
     get match() { return m; },
     get ui() { return ui; },

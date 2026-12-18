@@ -25,6 +25,46 @@ function staticCard(card, scale) {
   return holder;
 }
 
+// The title's hand is dealt off a deck: each card flies out face down on a stagger, turns over in the
+// air and settles into the fan with a ghost or two behind it.
+function dealFan(fan) {
+  const deck = document.createElement('div');
+  deck.className = 'fan-deck';
+  for (let k = 0; k < 3; k++) {
+    const back = staticCard({ id: `deck-${k}`, suit: 'crown', value: 1, origin: 0 }, 0.7);
+    back.firstElementChild.classList.add('down');
+    back.style.transform = `translate(${-k * 2}px, ${-k * 2}px)`;
+    deck.appendChild(back);
+  }
+  fan.appendChild(deck);
+  const hand = [['crown', 9, 0], ['thorn', 3, 1], ['ember', 10, 0], ['tide', 6, 1], ['ember', 2, 1], ['crown', 5, 0]];
+  hand.forEach(([suit, value, origin], i) => {
+    const rest = `rotate(${(i - 2.5) * 5}deg) translateY(${Math.abs(i - 2.5) * 6}px)`;
+    const from = `translate(${-130 - i * 70}px, 0px) rotate(-14deg)`;
+    const lift = `translate(${-60 - i * 34}px, -26px) rotate(-6deg) scale(1.08)`;
+    const timing = { duration: 520, delay: 150 * i, easing: 'cubic-bezier(.25,.8,.35,1.1)', fill: 'backwards' };
+    const slot = document.createElement('div');
+    slot.className = 'fan-slot';
+    fan.appendChild(slot);
+    for (const echo of [2, 1, 0]) {
+      const holder = staticCard({ id: `fan-${i}`, suit, value, origin }, 0.7);
+      if (i === 3) holder.firstElementChild.classList.add('defector', 'origin-rival');
+      holder.style.transform = rest;
+      if (echo) {
+        holder.classList.add('fan-echo');
+        holder.style.opacity = 0;
+        holder.animate([{ transform: from, opacity: 0 }, { transform: lift, opacity: 0.4 / echo, offset: 0.5 }, { transform: rest, opacity: 0 }],
+          { ...timing, delay: timing.delay + echo * 60, fill: 'both' });
+      } else {
+        holder.animate([{ transform: from }, { transform: lift, offset: 0.5 }, { transform: rest }], timing);
+      }
+      holder.firstElementChild.firstElementChild.animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(0deg)' }],
+        { duration: 420, delay: 150 * i + 260 + echo * 60, easing: 'cubic-bezier(.3,1.3,.5,1)', fill: 'backwards' });
+      slot.appendChild(holder);
+    }
+  });
+}
+
 function portraitCanvas(rival, size) {
   const c = document.createElement('canvas');
   c.width = c.height = size;
@@ -64,12 +104,7 @@ export function showTitle(root, { progress, onPick }) {
   const ex = screen.querySelector('.ex-cards');
   ex.append(staticCard({ id: 'ex-a', suit: 'ember', value: 7, origin: 0 }, 0.62), staticCard({ id: 'ex-b', suit: 'tide', value: 4, origin: 1 }, 0.62));
   const fan = screen.querySelector('.title-fan');
-  [['crown', 9, 0], ['thorn', 3, 1], ['ember', 10, 0], ['tide', 6, 1], ['ember', 2, 1], ['crown', 5, 0]].forEach(([suit, value, origin], i) => {
-    const holder = staticCard({ id: `fan-${i}`, suit, value, origin }, 0.7);
-    if (i === 3) holder.firstElementChild.classList.add('defector', 'origin-rival');
-    holder.style.transform = `rotate(${(i - 2.5) * 5}deg) translateY(${Math.abs(i - 2.5) * 6}px)`;
-    fan.appendChild(holder);
-  });
+  dealFan(fan);
   const ladder = screen.querySelector('.ladder');
   RIVALS.forEach((rival, i) => {
     const beaten = progress.beaten.includes(i);
@@ -127,6 +162,7 @@ export function showResult(root, { m, rival, won, offer = [], onBoon, onNext, on
       </div>
     </div>`;
   screen.querySelector('.r-portrait').prepend(portraitCanvas(rival, 120));
+  if (!won) drainToRival(screen, [...lost(0), ...p.discard, ...p.hand, ...p.deck].slice(0, 7));
   // One boon may be claimed; the Next button waits for it, and Enter claims the first if none is chosen.
   const boonButtons = [...screen.querySelectorAll('.boon')];
   let claimed = offer.length === 0;
@@ -143,6 +179,49 @@ export function showResult(root, { m, rival, won, offer = [], onBoon, onNext, on
   screen.querySelector('.menu').addEventListener('click', () => { claim(0); onMenu(); });
   root.appendChild(screen);
   return { claim, next, hasNext: won && m.rivalId < 11 };
+}
+
+// Defeat: your cards stream up the left of the table into the rival's portrait, shrinking and turning
+// as they go, each trailed by a fading echo. The stream loops until the screen closes.
+function drainToRival(screen, cards) {
+  const layer = document.createElement('div');
+  layer.className = 'drain';
+  screen.prepend(layer);
+  const path = (t) => {
+    const u = 1 - t;
+    const a = { x: 400, y: 690 };
+    const c = { x: -40, y: 560 };
+    const b = { x: 73, y: 110 };
+    return { x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y };
+  };
+  const frames = [];
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12;
+    const at = path(t);
+    const scale = 0.85 - 0.6 * t;
+    frames.push({
+      transform: `translate(${(at.x - 60).toFixed(1)}px, ${(at.y - 84).toFixed(1)}px) rotate(${(-25 + 400 * t).toFixed(0)}deg) scale(${scale.toFixed(3)})`,
+      opacity: t < 0.06 ? 0 : t > 0.9 ? 0 : 1, offset: t,
+    });
+  }
+  cards.forEach((card, i) => {
+    for (const echo of [0, 1, 2]) {
+      const holder = createCardElement({ ...card, defections: 0 });
+      holder.classList.add('draining');
+      if (card.origin === 0) holder.classList.add('defector', 'origin-you');
+      if (echo) holder.classList.add('ghost');
+      layer.appendChild(holder);
+      holder.animate(echo ? frames.map((f) => ({ ...f, opacity: f.opacity * (0.45 - echo * 0.15) })) : frames, {
+        duration: 2400, delay: i * 330 + echo * 70, iterations: Infinity, easing: 'linear', fill: 'both',
+      });
+    }
+  });
+  // The rival's portrait drinks them in.
+  const maw = document.createElement('div');
+  maw.className = 'drain-maw';
+  layer.appendChild(maw);
+  maw.animate([{ transform: 'scale(.9)', opacity: 0.7 }, { transform: 'scale(1.15)', opacity: 1 }, { transform: 'scale(.9)', opacity: 0.7 }],
+    { duration: 1200, iterations: Infinity, easing: 'ease-in-out' });
 }
 
 export function hideScreens(root) { root.innerHTML = ''; }

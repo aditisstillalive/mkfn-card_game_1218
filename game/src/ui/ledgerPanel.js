@@ -1,5 +1,5 @@
-// The sidebar: chronicle log, side-by-side ledger, allegiance bars (whose cards each deck holds,
-// by suit) and the life timeline. Live telemetry for every round.
+// The ledger drawer (L): chronicle log, side-by-side ledger, allegiance bars (whose cards each deck
+// holds, by suit), the life timeline and the suit powers. Live telemetry for every round.
 
 import { SUIT_ORDER, SUITS } from '../rules/suits.js';
 import { chronicleLines } from './chronicle.js';
@@ -34,7 +34,7 @@ export function createLedgerPanel(root) {
   const panel = document.createElement('div');
   panel.className = 'ledger';
   panel.innerHTML = `
-    <div class="brand"><b>TURNCOAT</b><span>Every card that wins a lane defects to the loser's deck.</span></div>
+    <div class="brand"><b>LEDGER</b><span>The whole match so far. <kbd>L</kbd> closes.</span></div>
     <h4>CHRONICLE</h4><div class="chron"></div>
     <h4>LEDGER</h4><table class="ledger-table"></table>
     <h4>ALLEGIANCE <small>hatched = turncoats</small></h4><div class="allegiance"></div>
@@ -42,10 +42,13 @@ export function createLedgerPanel(root) {
     <h4>SUIT POWERS</h4>
     <div class="powers">${SUIT_ORDER.map((s) => `<div>${suitSvg(s, 16, { emblem: false })}<b style="color:${SUITS[s].color}">${SUITS[s].name}</b><span>${SUITS[s].power}</span></div>`).join('')}
       <div class="combo-ref"><b>TRIAD</b> one suit ×3: +3 · <b>RUN</b> 3 in a row: +1 card</div></div>
-    <div class="keys"><kbd>1</kbd>–<kbd>5</kbd> card <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> lane <kbd>H</kbd> hint <kbd>M</kbd> mute</div>`;
+    <div class="keys"><kbd>1</kbd>–<kbd>5</kbd> card <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> lane <kbd>H</kbd> hint <kbd>M</kbd> mute <kbd>L</kbd> ledger</div>`;
   root.appendChild(panel);
 
+  // A drawer over the right of the table: closed by default so the lanes fill the frame.
   return {
+    toggle(open = !panel.classList.contains('open')) { panel.classList.toggle('open', open); },
+    close() { panel.classList.remove('open'); },
     update(m, rival) {
       panel.querySelector('.chron').innerHTML = chronicleLines(m.events, 8)
         .map((l) => `<div class="${l.cls}">${l.html}</div>`).join('');
